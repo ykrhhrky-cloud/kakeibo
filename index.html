@@ -194,15 +194,15 @@
         <div class="min-w-0">
           <div class="flex items-center space-x-1.5 whitespace-nowrap">
             <h1 class="text-sm font-extrabold tracking-tight text-slate-800 leading-none whitespace-nowrap">スマート家計簿</h1>
-            <span class="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[8.5px] border border-emerald-200/80 shadow-2xs whitespace-nowrap">v1.34</span>
+            <span class="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[8.5px] border border-emerald-200/80 shadow-2xs whitespace-nowrap">v1.35</span>
           </div>
           <span id="headerPeriodSub" class="text-[10px] font-bold text-blue-600 block mt-0.5 leading-none">当月</span>
         </div>
       </div>
 
       <div class="flex items-center space-x-1.5 flex-shrink-0">
-        <button id="btnPrintReport" type="button" onclick="triggerPrintReport()" class="flex items-center space-x-1 px-2 py-1.5 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 text-[11px] font-extrabold active:scale-95 transition border border-slate-200/80 shadow-2xs whitespace-nowrap" title="印刷 / PDF出力">
-          <svg class="w-3.5 h-3.5 text-slate-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 9V4h12v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6H6v-6z"/></svg>
+        <button id="btnPrintReport" type="button" onclick="triggerPrintReport()" class="flex items-center justify-center space-x-1 px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 text-[11px] font-extrabold active:scale-95 transition border border-slate-200/80 shadow-2xs whitespace-nowrap cursor-pointer" title="印刷 / PDF出力">
+          <svg class="w-4 h-4 text-slate-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 9V4h12v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6H6v-6z"/></svg>
           <span class="hidden sm:inline whitespace-nowrap">印刷</span>
         </button>
 
@@ -1457,6 +1457,42 @@
       <div class="flex space-x-2 pt-1">
         <button onclick="closeModal('trendCustomDateModal')" class="flex-1 py-2.5 rounded-2xl border border-slate-200 text-xs font-bold text-slate-600">キャンセル</button>
         <button onclick="applyTrendCustomDateRange()" class="flex-1 py-2.5 rounded-2xl bg-blue-600 text-xs font-bold text-white hover:bg-blue-700 active:scale-95 transition">グラフに適用</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- スマホ（ホーム画面追加モード等）印刷フォールバック案内モーダル -->
+  <div id="mobilePrintGuideModal" onclick="if(event.target === this) closeModal('mobilePrintGuideModal')" class="hidden fixed inset-0 z-[90] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-3.5 animate-scale-up border border-slate-100">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <div class="flex items-center space-x-2">
+          <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0 border border-blue-200/70">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 9V4h12v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6H6v-6z"/></svg>
+          </div>
+          <h3 class="text-sm font-extrabold text-slate-800">スマホでの印刷・PDF保存</h3>
+        </div>
+        <button type="button" onclick="closeModal('mobilePrintGuideModal')" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="space-y-2 text-[11px] text-slate-600 leading-relaxed">
+        <p class="font-bold text-slate-800">
+          「ホーム画面に追加」したアプリ画面からは、スマホOSの仕様により印刷機能が無効化されています。
+        </p>
+        <div class="bg-blue-50/80 border border-blue-200/70 rounded-2xl p-3 space-y-1.5 text-[10.5px] text-slate-700">
+          <p class="font-extrabold text-blue-800">📱 印刷・PDF保存する手順：</p>
+          <p>1. 下のボタンで<strong>URLをコピー</strong>する</p>
+          <p>2. <strong>Safari または Chrome</strong> を開いて貼り付ける</p>
+          <p>3. ブラウザ画面で右上の<strong>プリンターボタン</strong>を押す（AirPrint印刷やPDF保存ができます）</p>
+        </div>
+      </div>
+
+      <div class="space-y-2 pt-1">
+        <button type="button" onclick="copyCurrentAppUrlForPrint()" class="w-full py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold active:scale-95 transition shadow-sm">
+          アプリのURLをコピーする
+        </button>
+        <button type="button" onclick="closeModal('mobilePrintGuideModal')" class="w-full py-2 rounded-2xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">
+          閉じる
+        </button>
       </div>
     </div>
   </div>
@@ -6306,6 +6342,41 @@
     }
 
     // ==================== 印刷 / PDFレポート出力（PC・スマホ完全対応） ====================
+    let isPrintDialogOpened = false;
+    window.addEventListener('beforeprint', () => {
+      isPrintDialogOpened = true;
+    });
+
+    function copyCurrentAppUrlForPrint() {
+      const url = window.location.href;
+      const temp = document.createElement('textarea');
+      temp.value = url;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast('URLをコピーしました！Safari / Chrome で開いてください');
+    }
+
+    function executeSafeWindowPrint() {
+      isPrintDialogOpened = false;
+      const isStandalonePWA = (window.navigator && window.navigator.standalone === true) ||
+        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+
+      try {
+        window.print();
+      } catch (e) {
+        console.warn('window.print error:', e);
+      }
+
+      // ホーム画面追加（PWAスタンドアロンモード）または1.5秒経っても印刷ダイアログが開かない場合は案内モーダルを表示
+      setTimeout(() => {
+        if (!isPrintDialogOpened && isStandalonePWA) {
+          openModal('mobilePrintGuideModal');
+        }
+      }, 600);
+    }
+
     function getActiveViewName() {
       const analyticsSec = document.getElementById('view-analytics');
       const recurringSec = document.getElementById('view-recurring');
@@ -6321,6 +6392,7 @@
       } else {
         printHomeTableReport();
       }
+      executeSafeWindowPrint();
     }
 
     function printHomeTableReport() {
@@ -6454,10 +6526,6 @@
           </div>
         </div>
       `;
-
-      setTimeout(() => {
-        window.print();
-      }, 80);
     }
 
     function getAnalyticsFilteredExpensesWithoutCorpExclude() {
@@ -6673,10 +6741,6 @@
           </div>
         </div>
       `;
-
-      setTimeout(() => {
-        window.print();
-      }, 100);
     }
   </script>
 </body>
