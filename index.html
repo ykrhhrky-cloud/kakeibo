@@ -164,7 +164,7 @@
         <div class="min-w-0">
           <div class="flex items-center space-x-1.5 whitespace-nowrap">
             <h1 class="text-sm font-extrabold tracking-tight text-slate-800 leading-none whitespace-nowrap">スマート家計簿</h1>
-            <span class="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[8.5px] border border-emerald-200/80 shadow-2xs whitespace-nowrap">v1.32</span>
+            <span class="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[8.5px] border border-emerald-200/80 shadow-2xs whitespace-nowrap">v1.33</span>
           </div>
           <span id="headerPeriodSub" class="text-[10px] font-bold text-blue-600 block mt-0.5 leading-none">当月</span>
         </div>
@@ -245,25 +245,23 @@
               <!-- 左側ブロック：当期残高 ＆ 前期比 ＆ 通算残高 -->
               <div class="w-[42%] bg-white rounded-xl p-2 shadow-2xs border border-blue-100 flex flex-col justify-between min-w-0 flex-shrink-0 text-slate-800">
                 <div>
-                  <span class="text-[9.5px] font-black text-slate-700 tracking-tight block">当期収支残高</span>
-                  <div class="flex items-baseline space-x-0.5 my-0">
-                    <span class="text-[11px] font-bold font-mono text-slate-400">¥</span>
-                    <span id="periodNetTotal" class="text-[20px] font-black font-mono text-slate-900 tracking-tight leading-none">0</span>
+                  <span class="text-[9.5px] font-extrabold text-slate-800 block tracking-tight">当期残高</span>
+                  <div class="flex items-baseline space-x-0.5 mt-0.5 min-w-0">
+                    <span class="text-[11px] font-extrabold text-slate-800 flex-shrink-0">¥</span>
+                    <span id="periodNetTotal" class="text-[20px] font-black font-mono text-slate-900 tracking-tight leading-none truncate">0</span>
                   </div>
                 </div>
 
-                <div class="flex flex-col space-y-0.5 pt-1 border-t border-slate-100 text-[8.5px]">
-                  <div class="flex items-center space-x-1">
-                    <span id="diffVsPrevPeriod" class="font-mono font-bold text-slate-500 truncate">（前期比 ±¥0）</span>
-                  </div>
-                  <div class="flex items-center space-x-1">
-                    <span class="text-slate-400 font-bold">通算:</span>
-                    <span id="currentOverallNet" class="font-mono font-black text-slate-800 truncate">¥0</span>
+                <div class="pt-1 border-t border-slate-100 space-y-0.5">
+                  <div id="diffVsPrevPeriod" class="text-[9px] font-bold text-slate-500 font-mono truncate">（前期比 ±¥0）</div>
+                  <div class="flex items-center justify-between text-[8.5px] text-slate-400">
+                    <span class="font-bold">通算:</span>
+                    <span id="currentOverallNet" class="font-mono text-slate-700 font-bold truncate">¥0</span>
                   </div>
                 </div>
               </div>
 
-              <!-- 右側ブロック：期間中収入、期間中支出、内訳の縦3行構成 -->
+              <!-- 右側ブロック：期間中収入、期間中支出、内訳の縦並び、予定収支 -->
               <div class="flex-1 bg-white rounded-xl p-2 shadow-2xs border border-blue-100 flex flex-col justify-between min-w-0 text-slate-800">
                 <div class="flex items-center justify-between">
                   <span class="text-[9.5px] text-slate-800 font-extrabold tracking-tight">期間中収入</span>
@@ -287,15 +285,22 @@
                   </div>
                 </div>
 
-                <div class="flex items-center justify-between pt-0.5 border-t border-slate-100 text-[8.5px]">
-                  <div class="flex items-center space-x-1">
-                    <span class="text-slate-600 font-bold">固定:</span>
-                    <span id="fixedExpenseTotal" class="font-mono font-bold text-slate-700 truncate">¥0</span>
+                <!-- 固定・変動内訳（縦並び表示） -->
+                <div class="flex flex-col space-y-0.5 pt-0.5 border-t border-slate-100 text-[8.5px] text-slate-500 leading-tight">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold">固定:</span>
+                    <span id="fixedExpenseTotal" class="font-mono font-bold text-slate-600 truncate">¥0</span>
                   </div>
-                  <div class="flex items-center space-x-1">
-                    <span class="text-slate-600 font-bold">変動:</span>
-                    <span id="variableExpenseTotal" class="font-mono font-bold text-slate-700 truncate">¥0</span>
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold">変動:</span>
+                    <span id="variableExpenseTotal" class="font-mono font-bold text-slate-600 truncate">¥0</span>
                   </div>
+                </div>
+
+                <!-- 予定収支（期日未到来の収支を含めた着地見込・大きめ表示） -->
+                <div class="flex items-center justify-between pt-1 border-t border-slate-200/80 leading-tight">
+                  <span class="text-[9.5px] text-slate-800 font-extrabold tracking-tight">予定収支</span>
+                  <span id="scheduledBalanceTotal" class="text-[13px] font-black font-mono text-blue-700 truncate">±¥0</span>
                 </div>
               </div>
 
@@ -586,20 +591,20 @@
       </section>
 
       <!-- ==================== TAB 3: 固定費・定期収支 ==================== -->
-      <section id="view-recurring" class="hidden flex-1 overflow-y-auto custom-scrollbar pr-1 space-y-3">
-        <div class="bg-white rounded-3xl p-4 card-shadow border-2 border-slate-200/90 space-y-3">
-          <div class="flex items-center justify-between">
-            <div>
-              <h2 class="text-xs font-bold text-slate-900">固定費・定期収支の自動化</h2>
-              <p class="text-[10px] text-slate-400">毎月のローン、光熱費、サブスク、給与を自動登録</p>
+      <section id="view-recurring" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div class="bg-white rounded-3xl p-3.5 card-shadow border-2 border-slate-200/90 flex-1 flex flex-col min-h-0 overflow-hidden">
+          <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 flex-shrink-0">
+            <div class="min-w-0 pr-2">
+              <h2 class="text-xs font-extrabold text-slate-900">固定費・定期収支の自動化</h2>
+              <p class="text-[10px] text-slate-400 truncate">毎月のローン、光熱費、サブスク、給与を自動登録</p>
             </div>
-            <button onclick="openRecurringModal()" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold active:scale-95 transition shadow-sm">
+            <button onclick="openRecurringModal()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold active:scale-95 transition shadow-sm flex-shrink-0">
               + 定期設定
             </button>
           </div>
 
-          <div id="recurringList" class="space-y-2"></div>
-          <div id="recurringEmpty" class="hidden py-8 text-center text-slate-400 text-xs">
+          <div id="recurringList" class="flex-1 overflow-y-auto custom-scrollbar pt-2.5 pr-1 space-y-2"></div>
+          <div id="recurringEmpty" class="hidden flex-1 flex items-center justify-center text-center text-slate-400 text-xs">
             定期登録されている固定費・収入はありません
           </div>
         </div>
@@ -1662,6 +1667,7 @@
     let hiddenTitleSuggestions = [];
     let monthlyBudget = 200000;
     let recentNewTxMap = new Map(); // id -> timestamp (10分経過で自動解除)
+    let recentNewRecurringMap = new Map(); // ruleId -> timestamp (10分経過で自動解除)
 
     let activeYear = new Date().getFullYear();
     let activeMonth = new Date().getMonth() + 1;
@@ -3394,6 +3400,7 @@
       const upExpEl = document.getElementById('upcomingExpenseTotal');
       const fixedEl = document.getElementById('fixedExpenseTotal');
       const varEl = document.getElementById('variableExpenseTotal');
+      const schedBalEl = document.getElementById('scheduledBalanceTotal');
       if (incEl) incEl.textContent = `¥${periodIncome.toLocaleString()}`;
       if (expEl) expEl.textContent = `▲¥${periodExpense.toLocaleString()}`;
       if (splitRowEl) {
@@ -3407,6 +3414,18 @@
       }
       if (fixedEl) fixedEl.textContent = `¥${fixedExpense.toLocaleString()}`;
       if (varEl) varEl.textContent = `¥${variableExpense.toLocaleString()}`;
+      if (schedBalEl) {
+        if (periodDiff > 0) {
+          schedBalEl.textContent = `+¥${periodDiff.toLocaleString()}`;
+          schedBalEl.className = 'text-[13px] font-black font-mono text-blue-700 truncate';
+        } else if (periodDiff < 0) {
+          schedBalEl.textContent = `▲¥${Math.abs(periodDiff).toLocaleString()}`;
+          schedBalEl.className = 'text-[13px] font-black font-mono text-rose-700 truncate';
+        } else {
+          schedBalEl.textContent = '±¥0';
+          schedBalEl.className = 'text-[13px] font-black font-mono text-slate-600 truncate';
+        }
+      }
 
       const periodNetEl = document.getElementById('periodNetTotal');
       if (periodNetEl) {
@@ -5726,7 +5745,7 @@
         showToast('定期ルールと全該当月の明細を上書き更新しました');
       } else {
         targetRuleId = `rec_${Date.now()}`;
-        recurringRules.push({
+        recurringRules.unshift({
           id: targetRuleId,
           startMonth,
           endMonth,
@@ -5738,6 +5757,7 @@
           paymentMethod,
           member
         });
+        recentNewRecurringMap.set(targetRuleId, Date.now());
         showToast('定期ルールを保存し、対象月を一括反映しました');
       }
 
@@ -5843,9 +5863,28 @@
       }
       if (emptyEl) emptyEl.classList.add('hidden');
 
+      // 10分経過したNEWバッジを自動解除
+      const nowTs = Date.now();
+      for (let [id, ts] of recentNewRecurringMap.entries()) {
+        if (nowTs - ts > 10 * 60 * 1000) recentNewRecurringMap.delete(id);
+      }
+
+      const newRules = [];
+      const regularRules = [];
       recurringRules.forEach(rule => {
+        if (recentNewRecurringMap.has(rule.id)) newRules.push(rule);
+        else regularRules.push(rule);
+      });
+      const displayRules = [...newRules, ...regularRules];
+
+      displayRules.forEach(rule => {
+        const isNewRule = recentNewRecurringMap.has(rule.id);
         const card = document.createElement('div');
-        card.className = 'p-3 bg-slate-50/80 rounded-2xl border border-slate-100 flex items-center justify-between text-xs cursor-pointer hover:bg-slate-100/90 active:scale-[0.99] transition shadow-2xs select-none';
+        card.className = `p-3 rounded-2xl border flex items-center justify-between text-xs cursor-pointer active:scale-[0.99] transition select-none ${
+          isNewRule
+            ? 'bg-blue-50/75 border-blue-300 ring-2 ring-blue-400/20 shadow-xs hover:bg-blue-50'
+            : 'bg-slate-50/80 border-slate-100 hover:bg-slate-100/90 shadow-2xs'
+        }`;
         card.onclick = () => openRecurringModal(rule.id);
 
         const color = rule.type === 'income' ? 'text-emerald-700' : 'text-rose-700';
@@ -5870,6 +5909,10 @@
           memberBadgeHtml = `<span class="w-4 h-4 rounded-full border ${meta.borderCol} ${meta.lightBg} ${meta.textCol} text-[8.5px] font-black flex items-center justify-center flex-shrink-0" title="${escapeHtml(rule.member)}">${initial}</span>`;
         }
 
+        const newBadgeHtml = isNewRule
+          ? '<span class="px-1.5 py-0.2 rounded bg-blue-600 text-white font-black text-[8px] tracking-tight shadow-xs animate-pulse flex-shrink-0">NEW</span>'
+          : '';
+
         card.innerHTML = `
           <div class="flex items-center space-x-2.5 min-w-0 pr-2 flex-1">
             <div class="w-8 h-8 rounded-xl bg-white border border-slate-200/80 flex items-center justify-center flex-shrink-0 shadow-2xs">
@@ -5877,6 +5920,7 @@
             </div>
             <div class="min-w-0 flex-1">
               <div class="flex items-center space-x-1 mb-0.5 flex-wrap gap-y-0.5">
+                ${newBadgeHtml}
                 <span class="px-1.5 py-0.2 bg-blue-50 text-blue-700 border border-blue-200/80 rounded text-[9px] font-extrabold flex-shrink-0">${dayLabel}</span>
                 <span class="px-1.5 py-0.2 bg-white border border-slate-200/80 rounded text-[8.5px] font-bold text-slate-500 flex-shrink-0">${periodBadge}</span>
               </div>
