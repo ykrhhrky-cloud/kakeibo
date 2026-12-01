@@ -194,7 +194,7 @@
         <div class="min-w-0">
           <div class="flex items-center space-x-1.5 whitespace-nowrap">
             <h1 class="text-sm font-extrabold tracking-tight text-slate-800 leading-none whitespace-nowrap">スマート家計簿</h1>
-            <span class="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[8.5px] border border-emerald-200/80 shadow-2xs whitespace-nowrap">v1.36</span>
+            <span class="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[8.5px] border border-emerald-200/80 shadow-2xs whitespace-nowrap">v1.37</span>
           </div>
           <span id="headerPeriodSub" class="text-[10px] font-bold text-blue-600 block mt-0.5 leading-none">当月</span>
         </div>
@@ -1349,7 +1349,15 @@
               <span class="text-xs font-bold text-blue-950">スマホ ➔ スプシへ送信</span>
               <span id="syncExportBadge" class="text-[10px] font-mono font-bold text-blue-600 bg-white px-2 py-0.5 rounded-full border border-blue-200">0件</span>
             </div>
-            <p class="text-[10px] text-slate-500 mt-0.5 leading-relaxed">スマホの最新家計簿でスプレッドシートを更新します。</p>
+            <p class="text-[10px] text-slate-500 mt-0.5 leading-relaxed">明細・定期収支ルール・APIキーをスプレッドシートへ保存します。</p>
+          </div>
+        </button>
+
+        <button onclick="confirmImportFromSheet()" class="w-full text-left p-3 rounded-2xl bg-emerald-50/80 hover:bg-emerald-100/80 border border-emerald-200/80 transition flex items-start space-x-3 active:scale-[0.98]">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-base flex-shrink-0 shadow-xs">📥</div>
+          <div class="flex-1 min-w-0">
+            <span class="text-xs font-bold text-emerald-950 block">スプシ ➔ スマホへ読み込み</span>
+            <p class="text-[10px] text-slate-500 mt-0.5 leading-relaxed">シートの明細・定期収支ルール・APIキーを端末へ同期します。</p>
           </div>
         </button>
 
@@ -6128,9 +6136,12 @@
       if (syncText) syncText.textContent = '送信中...';
 
       try {
+        const currentApiKey = geminiApiKey || localStorage.getItem('kakeibo_gemini_key') || '';
         const payload = {
           action: "syncAll",
-          transactions: transactions
+          transactions: transactions,
+          recurringRules: recurringRules,
+          geminiApiKey: currentApiKey
         };
         const resp = await fetch(gasEndpoint, {
           method: 'POST',
@@ -6141,7 +6152,7 @@
         if (res.status === 'success') {
           deletedTxIds = [];
           saveStoredData();
-          showToast(`スプシへ送信完了: ${transactions.length}件を保存`);
+          showToast(`スプシへ送信完了: 明細${transactions.length}件・定期${recurringRules.length}件を保存`);
         } else {
           throw new Error(res.message || '送信に失敗しました');
         }
@@ -6174,9 +6185,28 @@
         const res = await resp.json();
         if (res.status === 'success' && Array.isArray(res.transactions)) {
           transactions = res.transactions;
+
+          let recMsg = '';
+          if (Array.isArray(res.recurringRules)) {
+            recurringRules = res.recurringRules;
+            cleanupDuplicateRecurringTransactions();
+            syncAllRecurringRules();
+            recMsg = `・定期${recurringRules.length}件`;
+          }
+
+          let keyMsg = '';
+          if (res.geminiApiKey && String(res.geminiApiKey).trim() !== '') {
+            geminiApiKey = String(res.geminiApiKey).trim();
+            localStorage.setItem('kakeibo_gemini_key', geminiApiKey);
+            const keyInput = document.getElementById('geminiApiKey');
+            if (keyInput) keyInput.value = geminiApiKey;
+            keyMsg = '・APIキー';
+          }
+
           saveStoredData();
+          renderRecurringList();
           refreshDashboard();
-          showToast(`スプシから読込完了: ${transactions.length}件反映`);
+          showToast(`スプシから読込完了: 明細${transactions.length}件${recMsg}${keyMsg}を同期`);
         } else {
           throw new Error('読み込みに失敗しました');
         }
