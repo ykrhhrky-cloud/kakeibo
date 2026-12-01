@@ -194,7 +194,7 @@
         <div class="min-w-0">
           <div class="flex items-center space-x-1.5 whitespace-nowrap">
             <h1 class="text-sm font-extrabold tracking-tight text-slate-800 leading-none whitespace-nowrap">スマート家計簿</h1>
-            <span class="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[8.5px] border border-emerald-200/80 shadow-2xs whitespace-nowrap">v1.35</span>
+            <span class="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[8.5px] border border-emerald-200/80 shadow-2xs whitespace-nowrap">v1.36</span>
           </div>
           <span id="headerPeriodSub" class="text-[10px] font-bold text-blue-600 block mt-0.5 leading-none">当月</span>
         </div>
@@ -563,7 +563,7 @@
             </div>
           </div>
 
-          <!-- 科目選択時の固定費/変動費スコープ切り替え ＆ 法人を除くボタン -->
+          <!-- 科目選択時の固定費/変動費スコープ切り替え ＆ 家族全体を除く / 法人を除くボタン -->
           <div class="flex items-center justify-between gap-1.5 flex-wrap">
             <div id="pieScopeToggleArea" class="flex items-center space-x-1 p-0.5 bg-slate-100 rounded-xl text-[9.5px] font-bold flex-shrink-0">
               <button type="button" onclick="setPieExpenseScope('all')" id="btnPieScopeAll" class="px-2 py-0.5 rounded-lg bg-white text-blue-600 shadow-2xs transition">全支出</button>
@@ -571,10 +571,17 @@
               <button type="button" onclick="setPieExpenseScope('fixed')" id="btnPieScopeFixed" class="px-2 py-0.5 rounded-lg text-slate-500 hover:text-slate-800 transition">固定費のみ</button>
             </div>
 
-            <!-- 法人を除く文字ボタン（アイコンなし・シンプルなトグル） -->
-            <button type="button" id="btnExcludeCorporate" onclick="toggleExcludeCorporate()" class="px-2.5 py-1 rounded-xl text-[9.5px] font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 active:scale-95 transition ml-auto flex-shrink-0">
-              法人を除く
-            </button>
+            <div class="flex items-center space-x-1.5 ml-auto flex-shrink-0">
+              <!-- 家族全体を除くボタン（メンバー別選択時のみ表示） -->
+              <button type="button" id="btnExcludeFamilyAll" onclick="toggleExcludeFamilyAll()" class="hidden px-2.5 py-1 rounded-xl text-[9.5px] font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 active:scale-95 transition flex-shrink-0">
+                家族全体を除く
+              </button>
+
+              <!-- 法人を除く文字ボタン（アイコンなし・シンプルなトグル） -->
+              <button type="button" id="btnExcludeCorporate" onclick="toggleExcludeCorporate()" class="px-2.5 py-1 rounded-xl text-[9.5px] font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 active:scale-95 transition flex-shrink-0">
+                法人を除く
+              </button>
+            </div>
           </div>
 
           <div class="relative w-full h-72 flex items-center justify-center">
@@ -1548,6 +1555,7 @@
     let selectedReceiptPaymentMethod = '';
     let selectedRecPaymentMethod = '口座引落';
     let excludeCorporate = false; // 法人を除くフラグ
+    let excludeFamilyAll = false; // 家族全体を除くフラグ（メンバー別選択時用）
     function getPaymentMethodMeta(name) {
       if (!name) return { type: 'other', typeLabel: 'その他', shortType: '他', name: '未指定' };
       const found = paymentMethods.find(pm => pm.name === name);
@@ -4863,6 +4871,7 @@
       const btnCat = document.getElementById('btnPieDimCat');
       const btnPay = document.getElementById('btnPieDimPay');
       const scopeArea = document.getElementById('pieScopeToggleArea');
+      const btnFam = document.getElementById('btnExcludeFamilyAll');
       const title = document.getElementById('pieChartTitleDisplay');
 
       const activeClass = 'px-2 py-0.5 rounded-lg bg-white text-blue-600 shadow-2xs transition';
@@ -4874,13 +4883,31 @@
 
       if (dim === 'member') {
         if (scopeArea) scopeArea.classList.add('hidden');
+        if (btnFam) btnFam.classList.remove('hidden');
         if (title) title.textContent = 'メンバー別 支出内訳';
       } else if (dim === 'category') {
         if (scopeArea) scopeArea.classList.remove('hidden');
+        if (btnFam) btnFam.classList.add('hidden');
         if (title) title.textContent = '科目別 支出内訳';
       } else if (dim === 'payment') {
         if (scopeArea) scopeArea.classList.add('hidden');
+        if (btnFam) btnFam.classList.add('hidden');
         if (title) title.textContent = '支払別 支出内訳'; // 文字長を統一してボタン位置ズレを完全解消
+      }
+      renderPieChart();
+    }
+
+    function toggleExcludeFamilyAll() {
+      excludeFamilyAll = !excludeFamilyAll;
+      const btn = document.getElementById('btnExcludeFamilyAll');
+      if (btn) {
+        if (excludeFamilyAll) {
+          btn.className = 'px-2.5 py-1 rounded-xl text-[9.5px] font-black border border-blue-700 bg-blue-600 text-white shadow-xs active:scale-95 transition flex-shrink-0';
+          showToast('家族全体を除いて個人・法人比率で表示中');
+        } else {
+          btn.className = 'px-2.5 py-1 rounded-xl text-[9.5px] font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 active:scale-95 transition flex-shrink-0';
+          showToast('家族全体を含めて表示中');
+        }
       }
       renderPieChart();
     }
@@ -4890,10 +4917,10 @@
       const btn = document.getElementById('btnExcludeCorporate');
       if (btn) {
         if (excludeCorporate) {
-          btn.className = 'px-2.5 py-1 rounded-xl text-[9.5px] font-black border border-slate-700 bg-slate-800 text-white shadow-xs active:scale-95 transition ml-auto flex-shrink-0';
+          btn.className = 'px-2.5 py-1 rounded-xl text-[9.5px] font-black border border-slate-700 bg-slate-800 text-white shadow-xs active:scale-95 transition flex-shrink-0';
           showToast('法人立替を除外して表示中');
         } else {
-          btn.className = 'px-2.5 py-1 rounded-xl text-[9.5px] font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 active:scale-95 transition ml-auto flex-shrink-0';
+          btn.className = 'px-2.5 py-1 rounded-xl text-[9.5px] font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 active:scale-95 transition flex-shrink-0';
           showToast('全データを表示中');
         }
       }
@@ -5031,6 +5058,11 @@
       // 法人を除くがONの場合、支出からも法人立替を完全除外
       if (excludeCorporate) {
         filtered = filtered.filter(t => t.category !== '法人立替払' && t.member !== '法人');
+      }
+
+      // メンバー別選択時かつ「家族全体を除く」がONの場合、家族全体（未指定または'家族全体'）を完全除外し、残りの金額（100%）をベースに比率計算
+      if (pieDimension === 'member' && excludeFamilyAll) {
+        filtered = filtered.filter(t => t.member && membersList.includes(t.member));
       }
 
       if (pieDimension === 'category') {
@@ -6661,13 +6693,16 @@
       const periodLabel = getAnalyticsPeriodLabelString();
       const nowStr = new Date().toLocaleString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 
-      // 「法人を除く」を適用せず全データ対象で3軸の円グラフを生成
+      // 「法人を除く」を適用せず全データ対象で3軸の円グラフ＋メンバー別（家族全体を除く）を生成
       const expenseList = getAnalyticsFilteredExpensesWithoutCorpExclude();
+      const expenseListWithoutFamilyAll = expenseList.filter(t => t.member && membersList.includes(t.member));
+
       const catChart = buildOffscreenDoughnutDataUrl('category', expenseList);
       const payChart = buildOffscreenDoughnutDataUrl('payment', expenseList);
       const memChart = buildOffscreenDoughnutDataUrl('member', expenseList);
+      const memPersonalOnlyChart = buildOffscreenDoughnutDataUrl('member', expenseListWithoutFamilyAll);
 
-      // 4つ目：現在の収支推移グラフのCanvasを画像化
+      // 5つ目：現在の収支推移グラフのCanvasを画像化
       const trendCanvas = document.getElementById('trendChartCanvas');
       const trendDataUrl = trendCanvas ? trendCanvas.toDataURL('image/png') : '';
       const modeMap = { diff: '純収支 (差額)', both: '収入と支出', fixed_variable: '固定費/変動費' };
@@ -6676,9 +6711,9 @@
       const buildChartCardHtml = (title, chartObj) => {
         if (!chartObj.dataUrl || chartObj.total === 0) {
           return `
-            <div class="border border-slate-300 rounded-xl p-2.5 bg-white flex flex-col justify-between h-[245px]">
-              <div class="text-xs font-extrabold text-slate-800 border-b border-slate-200 pb-1">${escapeHtml(title)}</div>
-              <div class="flex-1 flex items-center justify-center text-xs text-slate-400">この期間の支出データはありません</div>
+            <div class="border border-slate-300 rounded-xl p-2 bg-white flex flex-col justify-between h-[205px]">
+              <div class="text-[11px] font-extrabold text-slate-800 border-b border-slate-200 pb-0.5">${escapeHtml(title)}</div>
+              <div class="flex-1 flex items-center justify-center text-[11px] text-slate-400">この期間の支出データはありません</div>
             </div>
           `;
         }
@@ -6688,15 +6723,15 @@
         }).join(' ／ ');
 
         return `
-          <div class="border border-slate-300 rounded-xl p-2.5 bg-white flex flex-col justify-between h-[245px]">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-1">
-              <span class="text-xs font-extrabold text-slate-800">${escapeHtml(title)}</span>
-              <span class="text-[9.5px] font-mono font-bold text-slate-500">計 ¥${chartObj.total.toLocaleString()}</span>
+          <div class="border border-slate-300 rounded-xl p-2 bg-white flex flex-col justify-between h-[205px]">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-0.5">
+              <span class="text-[11px] font-extrabold text-slate-800 truncate pr-1">${escapeHtml(title)}</span>
+              <span class="text-[9px] font-mono font-bold text-slate-500 flex-shrink-0">計 ¥${chartObj.total.toLocaleString()}</span>
             </div>
-            <div class="flex-1 flex items-center justify-center overflow-hidden py-1">
-              <img src="${chartObj.dataUrl}" class="max-h-[165px] w-auto object-contain" />
+            <div class="flex-1 flex items-center justify-center overflow-hidden py-0.5">
+              <img src="${chartObj.dataUrl}" class="max-h-[138px] w-auto object-contain" />
             </div>
-            <div class="text-[8.5px] text-slate-600 bg-slate-50 rounded px-1.5 py-1 border border-slate-200/70 truncate">
+            <div class="text-[8px] text-slate-600 bg-slate-50 rounded px-1.5 py-0.5 border border-slate-200/70 truncate">
               ${top3Text}
             </div>
           </div>
@@ -6704,39 +6739,37 @@
       };
 
       container.innerHTML = `
-        <div class="space-y-3 text-slate-900">
+        <div class="space-y-2.5 text-slate-900">
           <!-- レポートヘッダー -->
-          <div class="flex items-end justify-between border-b-2 border-slate-800 pb-2">
+          <div class="flex items-end justify-between border-b-2 border-slate-800 pb-1.5">
             <div>
-              <h1 class="text-lg font-black tracking-tight text-slate-900">スマート家計簿 家計分析レポート（4グラフ一覧）</h1>
-              <p class="text-[11px] font-bold text-blue-700 mt-0.5">対象期間: ${escapeHtml(periodLabel)}（全データ集計・法人含む）</p>
+              <h1 class="text-base font-black tracking-tight text-slate-900">スマート家計簿 家計分析レポート（5グラフ一覧）</h1>
+              <p class="text-[10.5px] font-bold text-blue-700 mt-0.5">対象期間: ${escapeHtml(periodLabel)}（全データ集計・法人含む）</p>
             </div>
-            <div class="text-right text-[9.5px] text-slate-500 font-mono">
+            <div class="text-right text-[9px] text-slate-500 font-mono">
               出力日時: ${escapeHtml(nowStr)}
             </div>
           </div>
 
-          <!-- 2×2 4グラフグリッド -->
-          <div class="grid grid-cols-2 gap-3">
+          <!-- 上段2×2 ＋ 下段ワイド1列（計5グラフ構成） -->
+          <div class="grid grid-cols-2 gap-2.5">
             ${buildChartCardHtml('① 科目別 支出内訳', catChart)}
             ${buildChartCardHtml('② 支払別 支出内訳', payChart)}
-            ${buildChartCardHtml('③ メンバー別 支出内訳', memChart)}
+            ${buildChartCardHtml('③ メンバー別 支出内訳（家族全体含む）', memChart)}
+            ${buildChartCardHtml('④ メンバー別 支出内訳（家族全体を除く）', memPersonalOnlyChart)}
+          </div>
 
-            <!-- ④ 収支推移グラフ -->
-            <div class="border border-slate-300 rounded-xl p-2.5 bg-white flex flex-col justify-between h-[245px]">
-              <div class="flex items-center justify-between border-b border-slate-200 pb-1">
-                <span class="text-xs font-extrabold text-slate-800">④ 収支推移グラフ</span>
-                <span class="text-[9.5px] font-bold text-blue-700">${escapeHtml(trendModeLabel)}</span>
-              </div>
-              <div class="flex-1 flex items-center justify-center overflow-hidden py-1">
-                ${trendDataUrl
-                  ? `<img src="${trendDataUrl}" class="max-h-[175px] w-full object-contain" />`
-                  : `<span class="text-xs text-slate-400">推移データがありません</span>`
-                }
-              </div>
-              <div class="text-[8.5px] text-slate-600 bg-slate-50 rounded px-1.5 py-1 border border-slate-200/70 truncate">
-                対象期間: ${escapeHtml(periodLabel)}（${currentTrendPeriod === '1m' ? '日別推移' : '月別推移'}）
-              </div>
+          <!-- ⑤ 収支推移グラフ（下段ワイド枠） -->
+          <div class="border border-slate-300 rounded-xl p-2 bg-white flex flex-col justify-between h-[195px]">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-0.5">
+              <span class="text-[11px] font-extrabold text-slate-800">⑤ 収支推移グラフ</span>
+              <span class="text-[9px] font-bold text-blue-700">${escapeHtml(trendModeLabel)}（${escapeHtml(periodLabel)}・${currentTrendPeriod === '1m' ? '日別推移' : '月別推移'}）</span>
+            </div>
+            <div class="flex-1 flex items-center justify-center overflow-hidden py-0.5">
+              ${trendDataUrl
+                ? `<img src="${trendDataUrl}" class="max-h-[155px] w-full object-contain" />`
+                : `<span class="text-xs text-slate-400">推移データがありません</span>`
+              }
             </div>
           </div>
         </div>
