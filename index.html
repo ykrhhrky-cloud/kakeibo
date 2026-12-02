@@ -198,7 +198,7 @@
         <div class="min-w-0">
           <div class="flex items-center space-x-1.5 whitespace-nowrap">
             <h1 class="text-sm font-extrabold tracking-tight text-slate-800 leading-none whitespace-nowrap">スマート家計簿</h1>
-            <span class="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[8.5px] border border-emerald-200/80 shadow-2xs whitespace-nowrap">v1.41</span>
+            <span class="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[8.5px] border border-emerald-200/80 shadow-2xs whitespace-nowrap">v1.42</span>
           </div>
           <span id="headerPeriodSub" class="text-[10px] font-bold text-blue-600 block mt-0.5 leading-none">当月</span>
         </div>
@@ -3900,7 +3900,7 @@
         : '<span class="px-1 py-0.2 rounded bg-rose-50 text-rose-700 font-extrabold text-[8.5px] border border-rose-200 mr-1 flex-shrink-0">支出</span>';
       const amountColorClass = t.type === 'income' ? 'text-emerald-700' : 'text-rose-700';
 
-      const memoSub = t.memo ? `<span class="text-[11px] text-slate-500 font-medium truncate block max-w-[140px]">${escapeHtml(t.memo)}</span>` : '';
+      const memoSub = t.memo ? `<span class="text-[10.5px] text-slate-500 font-medium truncate min-w-0 flex-1">${escapeHtml(t.memo)}</span>` : '';
       const displayDate = t.date ? t.date.slice(5).replace('-', '/') : '';
       const isUpcomingTx = (t.date && t.date > getTodayString());
       const upcomingBadgeHtml = isUpcomingTx
@@ -3909,6 +3909,10 @@
 
       let memberBadgeHtml = '';
       if (t.type === 'expense') {
+        const formatMemberTag = (mName) => {
+          const shortLabel = mName === '由美子' ? '由美子' : mName.slice(0, 2);
+          return `<span class="px-1.5 py-0.2 rounded-md border border-blue-500 bg-white text-blue-600 text-[8.5px] font-extrabold leading-tight flex-shrink-0" title="${escapeHtml(mName)}">${escapeHtml(shortLabel)}</span>`;
+        };
         const validSplits = Array.isArray(t.splits) ? t.splits.filter(s => (Number(s.amount) || 0) > 0) : [];
         if (validSplits.length > 0) {
           const involvedMembers = [];
@@ -3918,14 +3922,10 @@
             const sm = (s.member && membersList.includes(s.member)) ? s.member : '家族全体';
             if (!involvedMembers.includes(sm)) involvedMembers.push(sm);
           });
-          memberBadgeHtml = involvedMembers.map(mName => {
-            const meta = memberMeta[mName] || memberMeta['家族全体'];
-            return `<span class="w-4 h-4 rounded-full border ${meta.borderCol} ${meta.lightBg} ${meta.textCol} text-[8.5px] font-black flex items-center justify-center flex-shrink-0" title="${escapeHtml(mName)}">${mName.charAt(0)}</span>`;
-          }).join('');
-        } else if (t.member && membersList.includes(t.member)) {
-          const meta = memberMeta[t.member];
-          const initial = t.member.charAt(0);
-          memberBadgeHtml = `<span class="w-4 h-4 rounded-full border ${meta.borderCol} ${meta.lightBg} ${meta.textCol} text-[8.5px] font-black flex items-center justify-center flex-shrink-0" title="${escapeHtml(t.member)}">${initial}</span>`;
+          memberBadgeHtml = involvedMembers.map(mName => formatMemberTag(mName)).join('');
+        } else {
+          const mName = (t.member && membersList.includes(t.member)) ? t.member : '家族全体';
+          memberBadgeHtml = formatMemberTag(mName);
         }
       }
 
@@ -3935,6 +3935,22 @@
       const splitBadgeHtml = validSplitsCount > 0
         ? `<span class="px-1 py-0.2 bg-blue-50 text-blue-700 border border-blue-200 rounded text-[8px] font-extrabold flex-shrink-0">内訳抽出</span>`
         : '';
+
+      // 収支金額の下に表示する抽出内訳（1件につき1行を確保・2件以上は1件ずつ改行）
+      let rightSplitSubHtml = '';
+      if (validSplitsCount > 0) {
+        const validSplitsList = t.splits.filter(s => (Number(s.amount) || 0) > 0);
+        const splitLinesHtml = validSplitsList.map(s => {
+          const mName = (s.member && membersList.includes(s.member)) ? s.member : '家族全体';
+          const shortM = mName === '由美子' ? '由美子' : mName.slice(0, 2);
+          return `<div class="truncate">抽出(${escapeHtml(shortM)}):${escapeHtml(s.category)} ¥${Number(s.amount).toLocaleString()}</div>`;
+        }).join('');
+        rightSplitSubHtml = `
+          <div class="text-[8.5px] font-bold text-blue-600/90 font-mono leading-snug mt-0.5 text-right max-w-[148px]">
+            ${splitLinesHtml}
+          </div>
+        `;
+      }
 
       // 支払い方法バッジ（上下2段・縦並び）
       let payMethodBadge = '';
@@ -3946,7 +3962,7 @@
             <span class="flex-shrink-0">${pIcon}</span>
             <span class="flex flex-col text-left justify-center -space-y-0.5 min-w-0">
               <span class="text-slate-400 font-medium text-[7px] leading-tight">${pMeta.shortType}</span>
-              <span class="font-extrabold text-slate-700 text-[8px] truncate max-w-[65px] leading-tight">${escapeHtml(pMeta.name)}</span>
+              <span class="font-extrabold text-slate-700 text-[8px] truncate max-w-[72px] leading-tight">${escapeHtml(pMeta.name)}</span>
             </span>
           </span>
         `;
@@ -3956,32 +3972,54 @@
         ? '<span class="px-1 py-0.2 rounded bg-blue-600 text-white font-black text-[7.5px] tracking-tight shadow-xs animate-pulse mr-1 flex-shrink-0">NEW</span>'
         : '';
 
+      const middleRowHasItems = !!(groupBadge || payMethodBadge || splitBadgeHtml);
+      const middleRowHtml = middleRowHasItems ? `
+        <div class="flex items-center space-x-1 mt-0.5">
+          ${groupBadge}
+          ${payMethodBadge}
+          ${splitBadgeHtml}
+        </div>
+      ` : '';
+
+      const rightMemberBadgesHtml = memberBadgeHtml ? `
+        <div class="flex items-center justify-end space-x-1 mt-1">
+          ${memberBadgeHtml}
+        </div>
+      ` : '';
+
       card.innerHTML = `
-        <div class="flex items-center min-w-0 pr-1.5 space-x-2">
+        <div class="flex items-start min-w-0 pr-1.5 space-x-2 flex-1">
           ${checkboxHtml}
-          <div class="w-8 h-8 rounded-xl bg-white border border-blue-100 flex items-center justify-center flex-shrink-0 shadow-2xs">
+          <div class="w-8 h-8 rounded-xl bg-white border border-blue-100 flex items-center justify-center flex-shrink-0 shadow-2xs mt-0.5">
             ${iconElement}
           </div>
-          <div class="min-w-0">
+          <div class="min-w-0 flex-1">
+            <!-- 1段目：店舗名 / 内容 ＋ 日付 -->
             <div class="flex items-center space-x-1">
               ${newBadgeHtml}
               <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(t.title || '未分類')}</p>
               <span class="text-[9.5px] font-semibold text-slate-400 flex-shrink-0">${displayDate}</span>
               ${upcomingBadgeHtml}
             </div>
-            <div class="flex items-center space-x-1 mt-0">
-              ${groupBadge}
-              ${memberBadgeHtml}
-              <span class="px-1 py-0.2 bg-white rounded border border-slate-200/60 text-[8.5px] font-bold text-slate-600">${escapeHtml(t.category)}</span>
-              ${splitBadgeHtml}
-              ${payMethodBadge}
+            <!-- 2段目：固定/変動 ＋ 支払方法 ＋ 内訳抽出 -->
+            ${middleRowHtml}
+            <!-- 3段目：科目バッジ（最大2行制限・縦揃え） ＋ メモ -->
+            <div class="flex items-start space-x-1.5 mt-0.5">
+              <span class="px-1.5 py-0.5 bg-white rounded border border-slate-200/70 text-[8.5px] font-bold text-slate-600 leading-tight line-clamp-2 max-w-[130px] break-words">${escapeHtml(t.category)}</span>
               ${memoSub}
             </div>
           </div>
         </div>
-        <div class="text-right flex-shrink-0 flex items-center justify-end">
-          ${typeBadgeHtml}
-          <span class="text-xs font-black font-mono ${amountColorClass}">¥${(Number(t.amount) || 0).toLocaleString()}</span>
+        <!-- 右側ブロック：上段寄り[収支＋金額] ／ 中段[抽出1件1行] ／ 右下[青線2文字メンバーバッジ] -->
+        <div class="text-right flex-shrink-0 flex flex-col items-end justify-between self-stretch pt-0.5">
+          <div>
+            <div class="flex items-center justify-end">
+              ${typeBadgeHtml}
+              <span class="text-[15px] font-black font-mono ${amountColorClass} tracking-tight leading-none">¥${(Number(t.amount) || 0).toLocaleString()}</span>
+            </div>
+            ${rightSplitSubHtml}
+          </div>
+          ${rightMemberBadgesHtml}
         </div>
       `;
       container.appendChild(card);
@@ -4665,9 +4703,9 @@
           target.paymentMethod = paymentMethod;
           target.splits = splits;
         }
-        recentNewTxMap.delete(editingTxId);
+        recentNewTxMap.set(editingTxId, Date.now());
         editingTxId = null;
-        showToast('明細を更新しました');
+        showToast('明細を更新しました (最上部に表示)');
       } else {
         const newId = `tx_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
         const newTx = {
