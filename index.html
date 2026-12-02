@@ -5985,13 +5985,27 @@
 
       recurringRules.forEach(rule => {
         const expectedPrefix = `tx_rec_${rule.id}_`;
+        const ruleType = rule.type || 'expense';
+        const ruleAmount = Number(rule.amount) || 0;
+        const ruleTitle = String(rule.title || '').trim();
+        const ruleCategory = String(rule.category || '').trim();
 
-        // この定期ルールに関連するすべての明細を抽出
+        // この定期ルールに関連するすべての明細を抽出（旧ランダムID・スプシ同期経由・メモ書換後も同月同内容なら名寄せ）
         const related = transactions.filter(t => {
           if (!t.date) return false;
           if (t.id && t.id.startsWith(expectedPrefix)) return true;
           if (t.recurringId && t.recurringId === rule.id) return true;
-          return (t.memo && t.memo.includes('定期') && (t.title === rule.title || t.category === rule.category));
+
+          const tType = t.type || 'expense';
+          const tAmount = Number(t.amount) || 0;
+          const tTitle = String(t.title || '').trim();
+          const tCategory = String(t.category || '').trim();
+
+          if (tType === ruleType && tAmount === ruleAmount) {
+            if (ruleTitle && tTitle === ruleTitle && tCategory === ruleCategory) return true;
+            if (t.memo && t.memo.includes('定期') && (tTitle === ruleTitle || tCategory === ruleCategory)) return true;
+          }
+          return false;
         });
 
         // 年月（YYYY-MM）ごとにグルーピングして1件に統合
@@ -6016,6 +6030,9 @@
           // 同じ月に2件以上重複している場合は余分な明細を削除
           if (items.length > 1) {
             const extraItems = items.filter(item => item !== keepItem);
+            extraItems.forEach(ex => {
+              if (ex.id && !deletedTxIds.includes(ex.id)) deletedTxIds.push(ex.id);
+            });
             transactions = transactions.filter(t => !extraItems.includes(t));
             hasChanges = true;
           }
