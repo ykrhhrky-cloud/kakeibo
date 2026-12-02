@@ -171,6 +171,10 @@
         break-inside: avoid;
         page-break-inside: avoid;
       }
+      .print-page-break {
+        break-before: page;
+        page-break-before: always;
+      }
     }
   </style>
 </head>
@@ -194,7 +198,7 @@
         <div class="min-w-0">
           <div class="flex items-center space-x-1.5 whitespace-nowrap">
             <h1 class="text-sm font-extrabold tracking-tight text-slate-800 leading-none whitespace-nowrap">スマート家計簿</h1>
-            <span class="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[8.5px] border border-emerald-200/80 shadow-2xs whitespace-nowrap">v1.37</span>
+            <span class="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[8.5px] border border-emerald-200/80 shadow-2xs whitespace-nowrap">v1.40</span>
           </div>
           <span id="headerPeriodSub" class="text-[10px] font-bold text-blue-600 block mt-0.5 leading-none">当月</span>
         </div>
@@ -592,15 +596,18 @@
           </div>
 
           <div id="rankingSectionWrapper" class="pt-2 border-t border-slate-100">
+            <!-- メンバー別選択時のみ表示されるコンパクトピルバー（カラードット付き・1行均等収容） -->
+            <div id="memberBreakdownSelectorBar" class="hidden pb-2 mb-1.5 border-b border-slate-100 grid grid-flow-col auto-cols-fr gap-1"></div>
+
             <button type="button" onclick="toggleRankingCollapse()" class="w-full flex items-center justify-between py-1 px-1 rounded-xl hover:bg-slate-50 text-slate-700 transition active:scale-[0.99]">
-              <div class="flex items-center space-x-1.5">
+              <div class="flex items-center space-x-1.5 min-w-0">
                 <span class="w-5 h-5 rounded-lg bg-blue-50 border border-blue-200/60 flex items-center justify-center flex-shrink-0">
                   <svg class="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2" stroke-width="2"/><line x1="9" y1="9" x2="15" y2="9" stroke-width="2" stroke-linecap="round"/><line x1="9" y1="13" x2="15" y2="13" stroke-width="2" stroke-linecap="round"/><line x1="9" y1="17" x2="12" y2="17" stroke-width="2" stroke-linecap="round"/></svg>
                 </span>
-                <span class="text-xs font-extrabold text-slate-800">ランキング詳細リスト</span>
-                <span id="rankingItemCountBadge" class="text-[10px] text-slate-400 font-bold">(0件)</span>
+                <span id="rankingSectionTitle" class="text-xs font-extrabold text-slate-800 truncate">ランキング詳細リスト</span>
+                <span id="rankingItemCountBadge" class="text-[10px] text-slate-400 font-bold flex-shrink-0">(0件)</span>
               </div>
-              <svg id="rankingCollapseArrow" class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+              <svg id="rankingCollapseArrow" class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
             </button>
             <div id="pieBreakdownListContainer" class="hidden pt-1.5 space-y-1.5 max-h-56 overflow-y-auto custom-scrollbar animate-scale-up"></div>
           </div>
@@ -730,8 +737,11 @@
             <input type="date" id="confReceiptDate" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500">
           </div>
           <div>
-            <label class="block text-[10.5px] font-bold text-slate-600 mb-1">金額 (円)</label>
-            <input type="number" id="confReceiptAmount" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-base font-black font-mono outline-none focus:border-blue-500 text-rose-600">
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-[10.5px] font-bold text-slate-600">金額 (円)</label>
+              <span id="confReceiptExtractedBadge" class="hidden text-[9px] font-black font-mono text-blue-700 bg-blue-50 px-1.5 py-0.2 rounded-full border border-blue-200">うち¥0抽出</span>
+            </div>
+            <input type="text" inputmode="numeric" id="confReceiptAmount" oninput="onAppCurrencyInput(this, 'receipt')" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-base font-black font-mono outline-none focus:border-blue-500 text-rose-600">
           </div>
         </div>
 
@@ -779,12 +789,30 @@
 
         <div>
           <label class="block text-[10.5px] font-bold text-slate-600 mb-1">対象メンバー</label>
-          <select id="confReceiptMember" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500"></select>
+          <select id="confReceiptMember" onchange="updateSplitsSummaryUI('receipt')" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500"></select>
         </div>
 
         <div>
           <label class="block text-[10.5px] font-bold text-slate-600 mb-1">購入品メモ</label>
           <input type="text" id="confReceiptMemo" placeholder="購入品の内訳など" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500">
+        </div>
+
+        <!-- 一部を別科目・別メンバーで抽出（レシート確認用） -->
+        <div class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-1">
+              <span class="text-[10px] font-extrabold text-slate-600">一部を別科目・メンバーで抽出</span>
+              <span id="receiptSplitsCountBadge" class="hidden px-1.5 py-0.2 rounded-full bg-blue-100 text-blue-700 text-[9px] font-black">0件</span>
+            </div>
+            <button type="button" onclick="addAppSplitRow('receipt')" class="px-2 py-0.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10px] font-black active:scale-95 transition">
+              ＋ 一部を抽出
+            </button>
+          </div>
+          <div id="receiptSplitsRowsContainer" class="hidden space-y-1.5 max-h-28 overflow-y-auto custom-scrollbar"></div>
+          <div id="receiptSplitsBaseBar" class="hidden pt-1 border-t border-slate-200/70 flex items-center justify-between text-[10px]">
+            <span class="font-bold text-slate-500 truncate pr-1">ベース残額 (<span id="receiptSplitsBaseTarget">家族全体 / 食費</span>):</span>
+            <span id="receiptSplitsBaseRemaining" class="font-mono font-black text-blue-700 flex-shrink-0">¥0</span>
+          </div>
         </div>
       </div>
 
@@ -833,15 +861,15 @@
   </div>
 
   <!-- 手入力＆編集モーダル（見た目復元 ＆ 左右ブレ完全防止） -->
-  <div id="manualModal" onclick="if(event.target === this) closeModal('manualModal')" style="touch-action: none; overscroll-behavior: contain;" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-3 select-none overflow-hidden">
-    <div onclick="event.stopPropagation()" class="bg-white w-full max-w-sm rounded-3xl p-3.5 sm:p-4 shadow-2xl flex flex-col animate-scale-up overflow-visible relative">
+  <div id="manualModal" onclick="if(event.target === this) closeModal('manualModal')" style="touch-action: pan-y; overscroll-behavior: contain;" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-3 select-none overflow-y-auto">
+    <div onclick="event.stopPropagation()" class="bg-white w-full max-w-sm rounded-3xl p-3.5 sm:p-4 shadow-2xl flex flex-col animate-scale-up max-h-[92vh] overflow-y-auto custom-scrollbar relative">
       <!-- ヘッダー -->
       <div class="flex items-center justify-between border-b border-slate-100 pb-2 flex-shrink-0">
         <h3 class="text-sm font-extrabold text-slate-800" id="manualModalTitle">手入力で記帳</h3>
         <button type="button" onclick="closeModal('manualModal')" class="w-7 h-7 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 text-xl leading-none transition" aria-label="閉じる">&times;</button>
       </div>
 
-      <!-- フォーム本体（スクロールバー完全排除・1枚固定収容） -->
+      <!-- フォーム本体 -->
       <div class="py-2 space-y-2 overflow-visible">
         <!-- 収支切替スイッチ -->
         <div id="manualTypeToggleArea" class="grid grid-cols-2 gap-1.5 p-0.5 bg-slate-100 rounded-xl text-xs font-bold">
@@ -855,8 +883,11 @@
         </div>
 
         <div>
-          <label class="block text-[10px] font-bold text-slate-600 mb-0.5">金額 (円)</label>
-          <input type="number" id="manualAmount" placeholder="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-black font-mono outline-none focus:border-blue-500">
+          <div class="flex items-center justify-between mb-0.5">
+            <label class="block text-[10px] font-bold text-slate-600">金額 (円)</label>
+            <span id="manualExtractedBadge" class="hidden text-[9px] font-black font-mono text-blue-700 bg-blue-50 px-1.5 py-0.2 rounded-full border border-blue-200">うち¥0抽出</span>
+          </div>
+          <input type="text" inputmode="numeric" id="manualAmount" placeholder="0" oninput="onAppCurrencyInput(this, 'manual')" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-black font-mono outline-none focus:border-blue-500">
         </div>
 
         <!-- 科目選択 -->
@@ -927,7 +958,25 @@
             <label class="block text-[10px] font-bold text-slate-600">対象メンバー</label>
             <span id="manualMemberStatusText" class="text-[9.5px] font-bold text-amber-600">家族全体</span>
           </div>
-          <div class="grid grid-cols-5 gap-1 p-0.5 bg-slate-100 rounded-xl text-[10px] font-bold" id="manualMemberContainer"></div>
+          <div class="grid grid-cols-6 gap-1 p-0.5 bg-slate-100 rounded-xl text-[9.5px] font-bold" id="manualMemberContainer"></div>
+        </div>
+
+        <!-- 一部を別科目・別メンバーで抽出（手入力・編集用、支出時のみ表示） -->
+        <div id="manualSplitsGroup" class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-2 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-1">
+              <span class="text-[10px] font-extrabold text-slate-600">一部を別科目・メンバーで抽出</span>
+              <span id="manualSplitsCountBadge" class="hidden px-1.5 py-0.2 rounded-full bg-blue-100 text-blue-700 text-[9px] font-black">0件</span>
+            </div>
+            <button type="button" onclick="addAppSplitRow('manual')" class="px-2 py-0.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10px] font-black active:scale-95 transition">
+              ＋ 一部を抽出
+            </button>
+          </div>
+          <div id="manualSplitsRowsContainer" class="hidden space-y-1.5 max-h-28 overflow-y-auto custom-scrollbar"></div>
+          <div id="manualSplitsBaseBar" class="hidden pt-1 border-t border-slate-200/70 flex items-center justify-between text-[10px]">
+            <span class="font-bold text-slate-500 truncate pr-1">ベース残額 (<span id="manualSplitsBaseTarget">家族全体 / 食費</span>):</span>
+            <span id="manualSplitsBaseRemaining" class="font-mono font-black text-blue-700 flex-shrink-0">¥0</span>
+          </div>
         </div>
       </div>
 
@@ -979,6 +1028,10 @@
         <div class="flex justify-between items-start py-1">
           <span class="text-slate-400 font-semibold">メモ</span>
           <span id="detailMemo" class="text-slate-600 text-right max-w-[180px] break-words">なし</span>
+        </div>
+        <div id="detailSplitsSection" class="hidden pt-2 border-t border-slate-200/80 space-y-1">
+          <span class="text-[10px] font-extrabold text-blue-700 block">内訳（ベース残額 ＆ 個別抽出）</span>
+          <div id="detailSplitsList" class="space-y-1"></div>
         </div>
       </div>
 
@@ -1051,7 +1104,7 @@
 
         <div>
           <label class="block text-[10px] font-bold text-slate-600 mb-0.5">金額 (円)</label>
-          <input type="number" id="recAmount" placeholder="70000" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-sm font-black font-mono outline-none">
+          <input type="text" inputmode="numeric" id="recAmount" placeholder="70,000" oninput="onAppCurrencyInput(this, 'recurring')" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-sm font-black font-mono outline-none">
         </div>
 
         <div>
@@ -1782,6 +1835,8 @@
     let trendCustomDateRange = { start: '', end: '' };
     let pieExpenseScope = 'all';
     let pieDimension = 'category'; // 初期表示を最もよく見る「科目別」に設定
+    let selectedAnalyticsMember = null; // メンバー別分析時の選択中メンバー名
+    let isMemberBreakdownAutoOpened = false; // メンバー別へ切り替えた際の自動展開管理フラグ
 
     let currentManualType = 'expense';
     let selectedManualCategory = '';
@@ -1790,6 +1845,8 @@
     let editingRecurringId = null;
     let pendingDeleteRecurringId = null;
     let currentRecurringType = 'expense';
+    let manualSplits = [];
+    let receiptSplits = [];
     let pieChartInstance = null;
     let trendChartInstance = null;
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyaooy0VOkF_2wFwFoR6iQ3ubKtrIAe1Zx6sxz12NpPxp5H99fEvjppZGDYiiYSQvX6/exec';
@@ -2723,101 +2780,6 @@
       showToast(`「${moved.name}」を先頭に移動しました`);
     }
 
-    function togglePayTypeAccordion(type) {
-      if (expandedPayTypes.has(type)) {
-        expandedPayTypes.delete(type);
-      } else {
-        expandedPayTypes.add(type);
-      }
-      renderPaymentMethodList();
-    }
-
-    function renderPaymentMethodList() {
-      const container = document.getElementById('paymentMethodAccordionContainer');
-      if (!container) return;
-      container.innerHTML = '';
-
-      const types = ['credit', 'electronic', 'bank', 'cash', 'other'];
-
-      types.forEach(tKey => {
-        const items = paymentMethods.filter(pm => pm.type === tKey);
-        const isExpanded = expandedPayTypes.has(tKey);
-        const iconSvg = getPaymentMethodIcon(tKey, 'w-4 h-4');
-        const typeLabel = paymentTypeLabels[tKey] || tKey;
-
-        const card = document.createElement('div');
-        card.className = 'bg-slate-50 border border-slate-200/80 rounded-2xl overflow-hidden transition-all duration-200 shadow-2xs';
-
-        // ヘッダーボタン（44px基準）
-        const header = document.createElement('button');
-        header.type = 'button';
-        header.className = 'w-full min-h-[44px] p-3 flex items-center justify-between cursor-pointer hover:bg-slate-100/70 select-none transition text-left';
-        header.onclick = (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          togglePayTypeAccordion(tKey);
-        };
-
-        header.innerHTML = `
-          <div class="flex items-center space-x-2 min-w-0 pr-2">
-            <span class="flex-shrink-0 flex items-center justify-center">${iconSvg}</span>
-            <span class="font-extrabold text-xs text-slate-800">${typeLabel}</span>
-            <span class="text-[10px] font-bold text-slate-400 font-mono">(${items.length}件)</span>
-          </div>
-          <div class="w-6 h-6 flex items-center justify-center flex-shrink-0 rounded-full bg-white/80 border border-slate-200/60 shadow-2xs">
-            <svg class="w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
-            </svg>
-          </div>
-        `;
-        card.appendChild(header);
-
-        // ボディ部（展開時のみ表示）
-        if (isExpanded) {
-          const body = document.createElement('div');
-          body.className = 'p-2.5 pt-0 border-t border-slate-200/50 space-y-2 animate-scale-up bg-white/60';
-
-          // 登録済みアイテムリスト
-          const listDiv = document.createElement('div');
-          listDiv.className = 'space-y-1.5 pt-1.5';
-
-          if (items.length === 0) {
-            listDiv.innerHTML = '<p class="text-[10px] text-slate-400 py-1 pl-1">まだ登録がありません</p>';
-          } else {
-            items.forEach(pm => {
-              const realIdx = paymentMethods.findIndex(p => p.id === pm.id || (p.name === pm.name && p.type === pm.type));
-              const itemRow = document.createElement('div');
-              itemRow.className = 'p-2 px-2.5 rounded-xl bg-white border border-slate-200/70 flex items-center justify-between text-xs shadow-2xs';
-
-              itemRow.innerHTML = `
-                <span class="font-bold text-slate-700 truncate pr-2 text-[11px]">${escapeHtml(pm.name)}</span>
-                <button type="button" onclick="promptDeletePaymentMethod(${realIdx})" class="text-slate-400 hover:text-rose-600 p-1 font-bold text-sm leading-none transition" title="削除">
-                  &times;
-                </button>
-              `;
-              listDiv.appendChild(itemRow);
-            });
-          }
-          body.appendChild(listDiv);
-
-          // その中分類専用の新規追加フォーム
-          const addForm = document.createElement('div');
-          addForm.className = 'flex items-center space-x-1.5 pt-1';
-          addForm.innerHTML = `
-            <input type="text" id="inputAddPay_${tKey}" placeholder="${typeLabel}の名称（例: ${tKey === 'credit' ? 'Olive, 三井住友' : tKey === 'electronic' ? 'Suica, 楽天ペイ' : tKey === 'bank' ? '三井住友銀行' : '手渡し'}）" class="flex-1 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
-            <button type="button" onclick="addPaymentMethodForType('${tKey}')" class="px-3 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-bold active:scale-95 transition flex-shrink-0 shadow-xs">
-              追加
-            </button>
-          `;
-          body.appendChild(addForm);
-
-          card.appendChild(body);
-        }
-
-        container.appendChild(card);
-      });
-    }
-
     function addPaymentMethodForType(type) {
       const input = document.getElementById(`inputAddPay_${type}`);
       if (!input) return;
@@ -2877,21 +2839,30 @@
       if (!container) return;
       container.innerHTML = '';
 
-      membersList.forEach(m => {
+      const options = [{ label: '家族全体', value: null }].concat(
+        membersList.map(m => ({ label: m, value: m }))
+      );
+
+      options.forEach(opt => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.id = `btnMember_${m}`;
-        btn.onclick = () => toggleManualMember(m);
+        btn.id = `btnMember_${opt.value || 'FAMILY_ALL'}`;
+        btn.onclick = () => selectManualMember(opt.value);
         btn.className = 'py-1 rounded-lg transition flex items-center justify-center text-center';
-        btn.innerHTML = `<span class="text-[9.5px] font-bold leading-tight truncate w-full px-0.5">${m}</span>`;
+        btn.innerHTML = `<span class="text-[9px] font-bold leading-tight truncate w-full px-0.5">${opt.label}</span>`;
         container.appendChild(btn);
       });
       updateManualMemberButtonsUI();
     }
 
-    function toggleManualMember(m) {
-      selectedManualMember = (selectedManualMember === m) ? null : m;
+    function selectManualMember(m) {
+      selectedManualMember = m;
       updateManualMemberButtonsUI();
+      updateSplitsSummaryUI('manual');
+    }
+
+    function toggleManualMember(m) {
+      selectManualMember(m);
     }
 
     function updateManualMemberButtonsUI() {
@@ -2906,11 +2877,12 @@
         }
       }
 
-      membersList.forEach(m => {
-        const btn = document.getElementById(`btnMember_${m}`);
+      const allOpts = [null, ...membersList];
+      allOpts.forEach(m => {
+        const btn = document.getElementById(`btnMember_${m || 'FAMILY_ALL'}`);
         if (!btn) return;
         const isSelected = (m === selectedManualMember);
-        const meta = memberMeta[m] || memberMeta['家族全体'];
+        const meta = memberMeta[m || '家族全体'] || memberMeta['家族全体'];
 
         if (isSelected) {
           btn.className = `py-1 rounded-lg bg-white ${meta.textCol} shadow-xs border ${meta.borderCol} transition flex items-center justify-center text-center font-black scale-[1.02]`;
@@ -2918,6 +2890,205 @@
           btn.className = 'py-1 rounded-lg text-slate-500 hover:text-slate-800 transition flex items-center justify-center text-center font-semibold bg-white/50 border border-transparent';
         }
       });
+    }
+
+    // ==================== 金額3桁カンマ整形 ＆ 一部抽出（自動差し引き）共通ロジック ====================
+    function parseAppCurrency(val) {
+      if (val === null || val === undefined || val === '') return 0;
+      const cleaned = String(val).replace(/[^\d]/g, '');
+      return cleaned ? Number(cleaned) : 0;
+    }
+
+    function formatAppCurrencyStr(val) {
+      const cleaned = String(val ?? '').replace(/[^\d]/g, '');
+      if (!cleaned) return '';
+      return Number(cleaned).toLocaleString();
+    }
+
+    function onAppCurrencyInput(el, mode) {
+      const formatted = formatAppCurrencyStr(el.value);
+      if (el.value !== formatted) el.value = formatted;
+      if (mode === 'manual' || mode === 'receipt') {
+        updateSplitsSummaryUI(mode);
+      }
+    }
+
+    function getSplitsArrayByMode(mode) {
+      return mode === 'receipt' ? receiptSplits : manualSplits;
+    }
+
+    function addAppSplitRow(mode) {
+      const arr = getSplitsArrayByMode(mode);
+      arr.push({ member: '', category: '日用品', amount: '' });
+      renderAppSplitsUI(mode);
+    }
+
+    function removeAppSplitRow(mode, idx) {
+      const arr = getSplitsArrayByMode(mode);
+      arr.splice(idx, 1);
+      renderAppSplitsUI(mode);
+    }
+
+    function updateAppSplitField(mode, idx, field, val, inputEl = null) {
+      const arr = getSplitsArrayByMode(mode);
+      if (!arr[idx]) return;
+      if (field === 'amount') {
+        const formatted = formatAppCurrencyStr(val);
+        if (inputEl && inputEl.value !== formatted) {
+          inputEl.value = formatted;
+        }
+        arr[idx].amount = formatted === '' ? '' : parseAppCurrency(formatted);
+        updateSplitsSummaryUI(mode);
+      } else {
+        arr[idx][field] = val;
+      }
+    }
+
+    function renderAppSplitsUI(mode) {
+      const prefix = mode === 'receipt' ? 'receipt' : 'manual';
+      const container = document.getElementById(`${prefix}SplitsRowsContainer`);
+      const badge = document.getElementById(`${prefix}SplitsCountBadge`);
+      const bar = document.getElementById(`${prefix}SplitsBaseBar`);
+      const arr = getSplitsArrayByMode(mode);
+      if (!container) return;
+
+      container.innerHTML = '';
+      if (arr.length === 0) {
+        container.classList.add('hidden');
+        if (badge) badge.classList.add('hidden');
+        if (bar) bar.classList.add('hidden');
+        updateSplitsSummaryUI(mode);
+        return;
+      }
+
+      container.classList.remove('hidden');
+      if (badge) {
+        badge.textContent = `${arr.length}件`;
+        badge.classList.remove('hidden');
+      }
+      if (bar) bar.classList.remove('hidden');
+
+      const allExpenseCats = [...variableExpenseCategories, ...fixedExpenseCategories];
+
+      arr.forEach((sp, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center space-x-1 bg-white p-1.5 rounded-xl border border-slate-200/80 shadow-2xs';
+
+        const memOpts = [`<option value="">家族全体</option>`]
+          .concat(membersList.map(m => `<option value="${m}" ${sp.member === m ? 'selected' : ''}>${m}</option>`))
+          .join('');
+
+        const catOpts = allExpenseCats
+          .map(c => `<option value="${escapeHtml(c)}" ${sp.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`)
+          .join('');
+
+        const dispAmt = (sp.amount !== '' && sp.amount !== null && sp.amount !== undefined && Number(sp.amount) > 0)
+          ? Number(sp.amount).toLocaleString()
+          : (sp.amount === 0 ? '0' : '');
+
+        row.innerHTML = `
+          <select onchange="updateAppSplitField('${mode}', ${idx}, 'member', this.value)" class="w-[72px] bg-slate-50 border border-slate-200 rounded-lg px-1 py-1 text-[10px] font-bold text-slate-800 outline-none">
+            ${memOpts}
+          </select>
+          <select onchange="updateAppSplitField('${mode}', ${idx}, 'category', this.value)" class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-lg px-1 py-1 text-[10px] font-bold text-slate-800 outline-none">
+            ${catOpts}
+          </select>
+          <div class="relative w-20 flex-shrink-0">
+            <span class="absolute left-1.5 top-1/2 -translate-y-1/2 text-[9.5px] font-bold text-slate-400 font-mono">¥</span>
+            <input type="text" inputmode="numeric" value="${dispAmt}" placeholder="0" oninput="updateAppSplitField('${mode}', ${idx}, 'amount', this.value, this)" class="w-full bg-slate-50 border border-slate-200 rounded-lg pl-4 pr-1 py-1 text-[11px] font-mono font-black text-slate-900 outline-none focus:border-blue-500">
+          </div>
+          <button type="button" onclick="removeAppSplitRow('${mode}', ${idx})" class="w-5 h-5 rounded-lg bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 flex items-center justify-center text-xs font-bold flex-shrink-0 transition">&times;</button>
+        `;
+        container.appendChild(row);
+      });
+
+      updateSplitsSummaryUI(mode);
+    }
+
+    function updateSplitsSummaryUI(mode) {
+      const isRec = (mode === 'receipt');
+      const totalAmt = parseAppCurrency(document.getElementById(isRec ? 'confReceiptAmount' : 'manualAmount')?.value);
+      const arr = getSplitsArrayByMode(mode);
+      const extractedTotal = arr.reduce((sum, s) => sum + parseAppCurrency(s.amount), 0);
+
+      const amtBadge = document.getElementById(isRec ? 'confReceiptExtractedBadge' : 'manualExtractedBadge');
+      if (amtBadge) {
+        const isExpenseMode = isRec || (currentManualType === 'expense');
+        if (isExpenseMode && extractedTotal > 0) {
+          amtBadge.textContent = `うち¥${extractedTotal.toLocaleString()}抽出`;
+          amtBadge.classList.remove('hidden');
+        } else {
+          amtBadge.classList.add('hidden');
+        }
+      }
+
+      const targetEl = document.getElementById(isRec ? 'receiptSplitsBaseTarget' : 'manualSplitsBaseTarget');
+      const remEl = document.getElementById(isRec ? 'receiptSplitsBaseRemaining' : 'manualSplitsBaseRemaining');
+      if (!targetEl || !remEl) return;
+
+      const baseMember = isRec
+        ? (document.getElementById('confReceiptMember')?.value || '家族全体')
+        : (selectedManualMember || '家族全体');
+      const baseCat = isRec
+        ? (document.getElementById('confReceiptCategory')?.value || '食費')
+        : (selectedManualCategory || '食費');
+
+      targetEl.textContent = `${baseMember} / ${baseCat}`;
+      const rem = totalAmt - extractedTotal;
+      if (rem < 0) {
+        remEl.textContent = `▲¥${Math.abs(rem).toLocaleString()} (超過)`;
+        remEl.className = 'font-mono font-black text-rose-600 flex-shrink-0';
+      } else {
+        remEl.textContent = `¥${rem.toLocaleString()}`;
+        remEl.className = 'font-mono font-black text-blue-700 flex-shrink-0';
+      }
+    }
+
+    function getCleanSplitsPayload(mode) {
+      if (mode === 'manual' && currentManualType !== 'expense') return [];
+      const arr = getSplitsArrayByMode(mode);
+      return arr
+        .map(s => ({
+          member: s.member || '',
+          category: s.category || 'その他',
+          amount: parseAppCurrency(s.amount)
+        }))
+        .filter(s => s.amount > 0);
+    }
+
+    function expandTransactionBreakdownItems(tx) {
+      const totalAmt = Number(tx.amount) || 0;
+      if (tx.type !== 'expense' || !Array.isArray(tx.splits) || tx.splits.length === 0) {
+        return [{
+          category: tx.category || 'その他',
+          member: (tx.member && membersList.includes(tx.member)) ? tx.member : '家族全体',
+          amount: totalAmt
+        }];
+      }
+
+      const items = [];
+      let extractedSum = 0;
+      tx.splits.forEach(sp => {
+        const spAmt = Number(sp.amount) || 0;
+        if (spAmt > 0) {
+          extractedSum += spAmt;
+          items.push({
+            category: sp.category || 'その他',
+            member: (sp.member && membersList.includes(sp.member)) ? sp.member : '家族全体',
+            amount: spAmt
+          });
+        }
+      });
+
+      const baseRemaining = Math.max(0, totalAmt - extractedSum);
+      if (baseRemaining > 0) {
+        items.unshift({
+          category: tx.category || 'その他',
+          member: (tx.member && membersList.includes(tx.member)) ? tx.member : '家族全体',
+          amount: baseRemaining
+        });
+      }
+      return items;
     }
 
     function openMemberSelectForReceiptModal() {
@@ -3614,7 +3785,11 @@
 
       const allCatsCount = getAllAvailableCategories().length;
       if (selectedCategoriesFilter.size < allCatsCount) {
-        filtered = filtered.filter(t => selectedCategoriesFilter.has(t.category));
+        filtered = filtered.filter(t => {
+          if (selectedCategoriesFilter.has(t.category)) return true;
+          if (Array.isArray(t.splits) && t.splits.some(s => selectedCategoriesFilter.has(s.category))) return true;
+          return false;
+        });
       }
 
       listEl.innerHTML = '';
@@ -3692,11 +3867,33 @@
         : '';
 
       let memberBadgeHtml = '';
-      if (t.type === 'expense' && t.member && membersList.includes(t.member)) {
-        const meta = memberMeta[t.member];
-        const initial = t.member.charAt(0);
-        memberBadgeHtml = `<span class="w-4 h-4 rounded-full border ${meta.borderCol} ${meta.lightBg} ${meta.textCol} text-[8.5px] font-black flex items-center justify-center flex-shrink-0" title="${escapeHtml(t.member)}">${initial}</span>`;
+      if (t.type === 'expense') {
+        const validSplits = Array.isArray(t.splits) ? t.splits.filter(s => (Number(s.amount) || 0) > 0) : [];
+        if (validSplits.length > 0) {
+          const involvedMembers = [];
+          const baseM = (t.member && membersList.includes(t.member)) ? t.member : '家族全体';
+          involvedMembers.push(baseM);
+          validSplits.forEach(s => {
+            const sm = (s.member && membersList.includes(s.member)) ? s.member : '家族全体';
+            if (!involvedMembers.includes(sm)) involvedMembers.push(sm);
+          });
+          memberBadgeHtml = involvedMembers.map(mName => {
+            const meta = memberMeta[mName] || memberMeta['家族全体'];
+            return `<span class="w-4 h-4 rounded-full border ${meta.borderCol} ${meta.lightBg} ${meta.textCol} text-[8.5px] font-black flex items-center justify-center flex-shrink-0" title="${escapeHtml(mName)}">${mName.charAt(0)}</span>`;
+          }).join('');
+        } else if (t.member && membersList.includes(t.member)) {
+          const meta = memberMeta[t.member];
+          const initial = t.member.charAt(0);
+          memberBadgeHtml = `<span class="w-4 h-4 rounded-full border ${meta.borderCol} ${meta.lightBg} ${meta.textCol} text-[8.5px] font-black flex items-center justify-center flex-shrink-0" title="${escapeHtml(t.member)}">${initial}</span>`;
+        }
       }
+
+      const validSplitsCount = (t.type === 'expense' && Array.isArray(t.splits))
+        ? t.splits.filter(s => (Number(s.amount) || 0) > 0).length
+        : 0;
+      const splitBadgeHtml = validSplitsCount > 0
+        ? `<span class="px-1 py-0.2 bg-blue-50 text-blue-700 border border-blue-200 rounded text-[8px] font-extrabold flex-shrink-0">内訳抽出</span>`
+        : '';
 
       // 支払い方法バッジ（上下2段・縦並び）
       let payMethodBadge = '';
@@ -3735,6 +3932,7 @@
               ${groupBadge}
               ${memberBadgeHtml}
               <span class="px-1 py-0.2 bg-white rounded border border-slate-200/60 text-[8.5px] font-bold text-slate-600">${escapeHtml(t.category)}</span>
+              ${splitBadgeHtml}
               ${payMethodBadge}
               ${memoSub}
             </div>
@@ -3820,6 +4018,30 @@
       document.getElementById('detailTitle').textContent = t.title || '未分類';
       document.getElementById('detailMemo').textContent = t.memo || 'なし';
 
+      const splitsSec = document.getElementById('detailSplitsSection');
+      const splitsListEl = document.getElementById('detailSplitsList');
+      const validSplits = (t.type === 'expense' && Array.isArray(t.splits))
+        ? t.splits.filter(s => (Number(s.amount) || 0) > 0)
+        : [];
+      if (splitsSec && splitsListEl) {
+        if (validSplits.length > 0) {
+          splitsSec.classList.remove('hidden');
+          const breakdown = expandTransactionBreakdownItems(t);
+          splitsListEl.innerHTML = breakdown.map((item, i) => `
+            <div class="flex items-center justify-between bg-white px-2.5 py-1 rounded-xl border border-slate-200/70 text-[11px]">
+              <div class="flex items-center space-x-1.5 min-w-0 pr-2">
+                <span class="px-1 py-0.2 rounded text-[8.5px] font-extrabold ${i === 0 ? 'bg-slate-100 text-slate-600' : 'bg-blue-50 text-blue-700'}">${i === 0 ? 'ベース' : '抽出'}</span>
+                <span class="font-bold text-slate-700 truncate">${escapeHtml(item.member)} / ${escapeHtml(item.category)}</span>
+              </div>
+              <span class="font-mono font-black text-slate-900 flex-shrink-0">¥${item.amount.toLocaleString()}</span>
+            </div>
+          `).join('');
+        } else {
+          splitsSec.classList.add('hidden');
+          splitsListEl.innerHTML = '';
+        }
+      }
+
       document.getElementById('btnEditDetail').onclick = () => {
         closeModal('detailModal');
         openEditModal(t);
@@ -3838,7 +4060,7 @@
 
       document.getElementById('manualModalTitle').textContent = '明細を編集';
       document.getElementById('manualDate').value = t.date;
-      document.getElementById('manualAmount').value = t.amount;
+      document.getElementById('manualAmount').value = t.amount ? Number(t.amount).toLocaleString() : '';
       chooseCategory(t.category, false);
       selectedManualMember = (t.member && membersList.includes(t.member)) ? t.member : null;
       updateManualMemberButtonsUI();
@@ -3847,6 +4069,10 @@
 
       document.getElementById('manualTitle').value = t.title;
       document.getElementById('manualMemo').value = t.memo || '';
+      manualSplits = Array.isArray(t.splits)
+        ? t.splits.map(s => ({ member: s.member || '', category: s.category || '日用品', amount: Number(s.amount) || 0 }))
+        : [];
+      renderAppSplitsUI('manual');
       document.getElementById('btnSaveManual').textContent = '変更を保存';
       updateTitleSuggestions();
       openModal('manualModal');
@@ -3886,6 +4112,8 @@
       document.getElementById('manualDate').value = getTodayString();
       selectedManualMember = null;
       updateManualMemberButtonsUI();
+      manualSplits = [];
+      renderAppSplitsUI('manual');
       chooseManualPaymentMethod(type === 'income' ? '口座入金' : '現金');
       document.getElementById('btnSaveManual').textContent = '登録する';
       updateTitleSuggestions();
@@ -3898,6 +4126,7 @@
       const btnIncome = document.getElementById('btnManualTypeIncome');
       const titleGroup = document.getElementById('manualTitleGroup');
       const memberGroup = document.getElementById('manualMemberGroup');
+      const splitsGroup = document.getElementById('manualSplitsGroup');
       const payLabel = document.getElementById('manualPayMethodLabel');
 
       if (type === 'expense') {
@@ -3905,15 +4134,18 @@
         btnIncome.className = 'py-2 rounded-xl text-slate-600 transition';
         if (titleGroup) titleGroup.classList.remove('hidden');
         if (memberGroup) memberGroup.classList.remove('hidden');
+        if (splitsGroup) splitsGroup.classList.remove('hidden');
         if (payLabel) payLabel.textContent = '支払い方法';
       } else {
         btnIncome.className = 'py-2 rounded-xl bg-white text-emerald-600 shadow-xs transition';
         btnExpense.className = 'py-2 rounded-xl text-slate-600 transition';
         if (titleGroup) titleGroup.classList.add('hidden');
         if (memberGroup) memberGroup.classList.add('hidden');
+        if (splitsGroup) splitsGroup.classList.add('hidden');
         if (payLabel) payLabel.textContent = '入金方法';
       }
       renderCategoryDropdownList();
+      updateSplitsSummaryUI('manual');
     }
 
     function toggleCategoryDropdown() {
@@ -3966,6 +4198,7 @@
       }
 
       if (shouldClose) closeCategoryDropdown();
+      updateSplitsSummaryUI('manual');
     }
 
     function renderCategoryDropdownList() {
@@ -4359,15 +4592,21 @@
 
     function saveManualTransaction() {
       const date = document.getElementById('manualDate').value;
-      const amount = Number(document.getElementById('manualAmount').value);
+      const amount = parseAppCurrency(document.getElementById('manualAmount').value);
       const category = selectedManualCategory || 'その他';
       let title = document.getElementById('manualTitle').value.trim();
       const memo = document.getElementById('manualMemo').value.trim();
       const member = currentManualType === 'expense' ? (selectedManualMember || '') : '';
       const paymentMethod = document.getElementById('manualPaymentMethod') ? document.getElementById('manualPaymentMethod').value : (currentManualType === 'income' ? '口座入金' : '現金');
+      const splits = getCleanSplitsPayload('manual');
 
       if (!date || isNaN(amount) || amount <= 0) {
         showToast('日付と有効な金額を入力してください', true);
+        return;
+      }
+      const extractedSum = splits.reduce((sum, s) => sum + s.amount, 0);
+      if (extractedSum > amount) {
+        showToast(`個別抽出の合計（¥${extractedSum.toLocaleString()}）が全体金額を超えています`, true);
         return;
       }
       if (!title) title = currentManualType === 'income' ? category : '生活費支出';
@@ -4383,6 +4622,7 @@
           target.memo = memo;
           target.member = member;
           target.paymentMethod = paymentMethod;
+          target.splits = splits;
         }
         recentNewTxMap.delete(editingTxId);
         editingTxId = null;
@@ -4390,7 +4630,7 @@
       } else {
         const newId = `tx_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
         const newTx = {
-          id: newId, date, type: currentManualType, category, amount, title, memo, member, paymentMethod,
+          id: newId, date, type: currentManualType, category, amount, title, memo, member, paymentMethod, splits,
           createdAt: new Date().toLocaleString('ja-JP')
         };
         recentNewTxMap.set(newId, Date.now());
@@ -4636,7 +4876,7 @@
       }
 
       document.getElementById('confReceiptDate').value = tx.date;
-      document.getElementById('confReceiptAmount').value = tx.amount;
+      document.getElementById('confReceiptAmount').value = tx.amount ? Number(tx.amount).toLocaleString() : '';
       document.getElementById('confReceiptTitle').value = tx.title;
       document.getElementById('confReceiptMemo').value = tx.memo;
 
@@ -4649,7 +4889,7 @@
         if (c === tx.category) opt.selected = true;
         catSel.appendChild(opt);
       });
-
+      catSel.onchange = () => updateSplitsSummaryUI('receipt');
       selectedReceiptPaymentMethod = tx.paymentMethod || '';
       const hiddenInput = document.getElementById('confReceiptPayment');
       if (hiddenInput) hiddenInput.value = selectedReceiptPaymentMethod;
@@ -4696,6 +4936,9 @@
           : `登録して次へ (${index + 1}/${pendingReceiptQueue.length})`;
       }
 
+      receiptSplits = [];
+      renderAppSplitsUI('receipt');
+
       openModal('receiptConfirmModal');
     }
 
@@ -4734,12 +4977,13 @@
       if (pendingReceiptQueue.length === 0) return;
 
       const date = document.getElementById('confReceiptDate').value;
-      const amount = Number(document.getElementById('confReceiptAmount').value);
+      const amount = parseAppCurrency(document.getElementById('confReceiptAmount').value);
       const title = document.getElementById('confReceiptTitle').value.trim() || '買い物';
       const category = document.getElementById('confReceiptCategory').value;
       const paymentMethod = document.getElementById('confReceiptPayment').value;
       const member = document.getElementById('confReceiptMember').value;
       const memo = document.getElementById('confReceiptMemo').value.trim();
+      const splits = getCleanSplitsPayload('receipt');
 
       if (!paymentMethod) {
         onReceiptPaymentChange('');
@@ -4752,9 +4996,15 @@
         return;
       }
 
+      const extractedSum = splits.reduce((sum, s) => sum + s.amount, 0);
+      if (extractedSum > amount) {
+        showToast(`個別抽出の合計（¥${extractedSum.toLocaleString()}）が全体金額を超えています`, true);
+        return;
+      }
+
       const newId = `tx_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
       const confirmedTx = {
-        id: newId, date, type: 'expense', category, amount, title, memo, member, paymentMethod,
+        id: newId, date, type: 'expense', category, amount, title, memo, member, paymentMethod, splits,
         createdAt: new Date().toLocaleString('ja-JP')
       };
 
@@ -4885,6 +5135,15 @@
         if (scopeArea) scopeArea.classList.add('hidden');
         if (btnFam) btnFam.classList.remove('hidden');
         if (title) title.textContent = 'メンバー別 支出内訳';
+        // メンバー別へ切り替えた時は、内訳リストがすぐ見えるように自動展開
+        if (!isRankingExpanded) {
+          isRankingExpanded = true;
+          isMemberBreakdownAutoOpened = true;
+          const container = document.getElementById('pieBreakdownListContainer');
+          const arrow = document.getElementById('rankingCollapseArrow');
+          if (container) container.classList.remove('hidden');
+          if (arrow) arrow.classList.add('rotate-180');
+        }
       } else if (dim === 'category') {
         if (scopeArea) scopeArea.classList.remove('hidden');
         if (btnFam) btnFam.classList.add('hidden');
@@ -4893,6 +5152,18 @@
         if (scopeArea) scopeArea.classList.add('hidden');
         if (btnFam) btnFam.classList.add('hidden');
         if (title) title.textContent = '支払別 支出内訳'; // 文字長を統一してボタン位置ズレを完全解消
+      }
+      renderPieChart();
+    }
+
+    function selectAnalyticsMember(memberName) {
+      selectedAnalyticsMember = memberName;
+      if (!isRankingExpanded) {
+        isRankingExpanded = true;
+        const container = document.getElementById('pieBreakdownListContainer');
+        const arrow = document.getElementById('rankingCollapseArrow');
+        if (container) container.classList.remove('hidden');
+        if (arrow) arrow.classList.add('rotate-180');
       }
       renderPieChart();
     }
@@ -5055,77 +5326,179 @@
         if (t.type === 'income') totalIncomeForPeriod += (Number(t.amount) || 0);
       });
 
-      // 法人を除くがONの場合、支出からも法人立替を完全除外
-      if (excludeCorporate) {
-        filtered = filtered.filter(t => t.category !== '法人立替払' && t.member !== '法人');
-      }
-
-      // メンバー別選択時かつ「家族全体を除く」がONの場合、家族全体（未指定または'家族全体'）を完全除外し、残りの金額（100%）をベースに比率計算
-      if (pieDimension === 'member' && excludeFamilyAll) {
-        filtered = filtered.filter(t => t.member && membersList.includes(t.member));
-      }
-
-      if (pieDimension === 'category') {
-        if (pieExpenseScope === 'variable') {
-          filtered = filtered.filter(t => getCategoryGroup(t.category) === 'variable');
-        } else if (pieExpenseScope === 'fixed') {
-          filtered = filtered.filter(t => getCategoryGroup(t.category) === 'fixed');
-        }
-      }
-
       const map = {};
-      filtered.forEach(t => {
-        let key = 'その他';
-        if (pieDimension === 'member') {
-          key = (t.member && membersList.includes(t.member)) ? t.member : '家族全体';
-        } else if (pieDimension === 'category') {
-          key = t.category || 'その他';
-        } else if (pieDimension === 'payment') {
-          const pMeta = getPaymentMethodMeta(t.paymentMethod);
-          key = pMeta.name || '現金';
+      let expandedItemsForMemberDetail = [];
+
+      if (pieDimension === 'payment') {
+        // 支払別は親明細の支払い方法・合計金額ベースでそのまま集計
+        let payFiltered = filtered;
+        if (excludeCorporate) {
+          payFiltered = payFiltered.filter(t => t.category !== '法人立替払' && t.member !== '法人');
         }
-        map[key] = (map[key] || 0) + (Number(t.amount) || 0);
-      });
+        payFiltered.forEach(t => {
+          const pMeta = getPaymentMethodMeta(t.paymentMethod);
+          const key = pMeta.name || '現金';
+          map[key] = (map[key] || 0) + (Number(t.amount) || 0);
+        });
+      } else {
+        // 科目別・メンバー別は「ベース残額 ＆ 個別抽出」に分解して高精度集計
+        let expandedItems = [];
+        filtered.forEach(t => {
+          expandedItems = expandedItems.concat(expandTransactionBreakdownItems(t));
+        });
+
+        if (excludeCorporate) {
+          expandedItems = expandedItems.filter(it => it.category !== '法人立替払' && it.member !== '法人');
+        }
+
+        if (pieDimension === 'member' && excludeFamilyAll) {
+          expandedItems = expandedItems.filter(it => it.member && it.member !== '家族全体' && membersList.includes(it.member));
+        }
+
+        if (pieDimension === 'category') {
+          if (pieExpenseScope === 'variable') {
+            expandedItems = expandedItems.filter(it => getCategoryGroup(it.category) === 'variable');
+          } else if (pieExpenseScope === 'fixed') {
+            expandedItems = expandedItems.filter(it => getCategoryGroup(it.category) === 'fixed');
+          }
+        }
+
+        expandedItemsForMemberDetail = expandedItems;
+
+        expandedItems.forEach(it => {
+          const key = pieDimension === 'member'
+            ? (it.member || '家族全体')
+            : (it.category || 'その他');
+          map[key] = (map[key] || 0) + (Number(it.amount) || 0);
+        });
+      }
 
       const sortedEntries = Object.entries(map).sort((a, b) => b[1] - a[1]);
       const rawLabels = sortedEntries.map(e => e[0]);
       const data = sortedEntries.map(e => e[1]);
       const totalExpense = data.reduce((sum, v) => sum + v, 0);
 
+      const memberSelectorBar = document.getElementById('memberBreakdownSelectorBar');
+      const rankingTitleEl = document.getElementById('rankingSectionTitle');
       const rankingBadge = document.getElementById('rankingItemCountBadge');
-      if (rankingBadge) rankingBadge.textContent = `(${sortedEntries.length}件)`;
       const listContainer = document.getElementById('pieBreakdownListContainer');
-      if (listContainer) {
-        listContainer.innerHTML = '';
-        sortedEntries.forEach((entry, idx) => {
-          const keyName = entry[0];
-          const val = entry[1];
-          const pct = totalExpense > 0 ? Math.round((val / totalExpense) * 100) : 0;
-          const row = document.createElement('div');
-          row.className = 'p-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-xs';
 
-          let itemIcon = '';
-          if (pieDimension === 'member') {
-            const meta = memberMeta[keyName] || memberMeta['家族全体'];
-            itemIcon = `<span class="w-5 h-5 rounded-full ${meta.lightBg} ${meta.borderCol} border ${meta.textCol} text-[9px] font-black flex items-center justify-center flex-shrink-0">${keyName.charAt(0)}</span>`;
-          } else if (pieDimension === 'category') {
-            itemIcon = getCategoryIcon(keyName, 'w-4 h-4');
-          } else if (pieDimension === 'payment') {
-            const pMeta = getPaymentMethodMeta(keyName);
-            itemIcon = getPaymentMethodIcon(pMeta.type, 'w-4 h-4');
+      if (pieDimension === 'member') {
+        // メンバー別選択時は、選択中メンバー（未選択や対象外になった場合は比率1位のメンバー）を自動決定
+        if (sortedEntries.length > 0) {
+          if (!selectedAnalyticsMember || !rawLabels.includes(selectedAnalyticsMember)) {
+            selectedAnalyticsMember = sortedEntries[0][0];
           }
+        } else {
+          selectedAnalyticsMember = null;
+        }
+        // 上部のメンバー切り替えピルバーを描画（カラードット付き丸ピル・1行均等収容コンパクト版）
+        if (memberSelectorBar) {
+          if (sortedEntries.length > 0) {
+            memberSelectorBar.classList.remove('hidden');
+            memberSelectorBar.innerHTML = sortedEntries.map(([mName, mTotal]) => {
+              const mPct = totalExpense > 0 ? Math.round((mTotal / totalExpense) * 100) : 0;
+              const isSel = (mName === selectedAnalyticsMember);
+              const meta = memberMeta[mName] || memberMeta['家族全体'];
+              const dotColor = isSel ? '#ffffff' : meta.color;
+              return `
+                <button type="button" onclick="selectAnalyticsMember('${escapeHtml(mName)}')" class="min-w-0 flex items-center justify-center space-x-0.5 px-1 py-1 rounded-full leading-none transition active:scale-95 ${
+                  isSel
+                    ? 'bg-blue-600 text-white font-black shadow-xs border border-blue-700'
+                    : 'bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold border border-slate-200/80'
+                }">
+                  <span style="background:${dotColor};" class="w-1.5 h-1.5 rounded-full flex-shrink-0"></span>
+                  <span class="text-[8.5px] whitespace-nowrap truncate">${escapeHtml(mName)}</span>
+                  <span class="font-mono text-[7.5px] whitespace-nowrap flex-shrink-0 ${isSel ? 'text-blue-100' : 'text-slate-400'}">${mPct}%</span>
+                </button>
+              `;
+            }).join('');
+          } else {
+            memberSelectorBar.classList.add('hidden');
+            memberSelectorBar.innerHTML = '';
+          }
+        }
 
-          row.innerHTML = `
-            <div class="flex items-center space-x-2 min-w-0 pr-2">
-              <span class="w-4 h-4 rounded-full bg-white border border-slate-200 text-[9px] font-black text-slate-500 flex items-center justify-center flex-shrink-0 font-mono">${idx + 1}</span>
-              <span class="flex-shrink-0 flex items-center justify-center">${itemIcon}</span>
-              <span class="font-bold text-slate-800 truncate">${escapeHtml(keyName)}</span>
-              <span class="text-[10px] font-bold text-blue-600 font-mono">(${pct}%)</span>
-            </div>
-            <span class="font-black font-mono text-slate-900 flex-shrink-0">¥${val.toLocaleString()}</span>
-          `;
-          listContainer.appendChild(row);
-        });
+        // 選択中メンバーの「科目別」支出内訳を集計
+        const memberCatMap = {};
+        if (selectedAnalyticsMember) {
+          expandedItemsForMemberDetail
+            .filter(it => (it.member || '家族全体') === selectedAnalyticsMember)
+            .forEach(it => {
+              const cName = it.category || 'その他';
+              memberCatMap[cName] = (memberCatMap[cName] || 0) + (Number(it.amount) || 0);
+            });
+        }
+        const memberCatEntries = Object.entries(memberCatMap).sort((a, b) => b[1] - a[1]);
+        const memberTotalAmt = memberCatEntries.reduce((s, e) => s + e[1], 0);
+
+        if (rankingTitleEl) {
+          rankingTitleEl.textContent = selectedAnalyticsMember
+            ? `${selectedAnalyticsMember} の支出科目内訳`
+            : 'メンバー別 支出科目内訳';
+        }
+        if (rankingBadge) {
+          rankingBadge.textContent = selectedAnalyticsMember
+            ? `(${memberCatEntries.length}科目 / 計 ¥${memberTotalAmt.toLocaleString()})`
+            : '(0件)';
+        }
+
+        if (listContainer) {
+          listContainer.innerHTML = '';
+          memberCatEntries.forEach(([catName, val], idx) => {
+            const pct = memberTotalAmt > 0 ? Math.round((val / memberTotalAmt) * 100) : 0;
+            const row = document.createElement('div');
+            row.className = 'p-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-xs';
+            const catIcon = getCategoryIcon(catName, 'w-4 h-4');
+            row.innerHTML = `
+              <div class="flex items-center space-x-2 min-w-0 pr-2">
+                <span class="w-4 h-4 rounded-full bg-white border border-slate-200 text-[9px] font-black text-slate-500 flex items-center justify-center flex-shrink-0 font-mono">${idx + 1}</span>
+                <span class="flex-shrink-0 flex items-center justify-center">${catIcon}</span>
+                <span class="font-bold text-slate-800 truncate">${escapeHtml(catName)}</span>
+                <span class="text-[10px] font-bold text-blue-600 font-mono">(${pct}%)</span>
+              </div>
+              <span class="font-black font-mono text-slate-900 flex-shrink-0">¥${val.toLocaleString()}</span>
+            `;
+            listContainer.appendChild(row);
+          });
+        }
+      } else {
+        // 科目別・支払別の場合は従来の全体ランキング表示
+        if (memberSelectorBar) {
+          memberSelectorBar.classList.add('hidden');
+          memberSelectorBar.innerHTML = '';
+        }
+        if (rankingTitleEl) rankingTitleEl.textContent = 'ランキング詳細リスト';
+        if (rankingBadge) rankingBadge.textContent = `(${sortedEntries.length}件)`;
+        if (listContainer) {
+          listContainer.innerHTML = '';
+          sortedEntries.forEach((entry, idx) => {
+            const keyName = entry[0];
+            const val = entry[1];
+            const pct = totalExpense > 0 ? Math.round((val / totalExpense) * 100) : 0;
+            const row = document.createElement('div');
+            row.className = 'p-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-xs';
+
+            let itemIcon = '';
+            if (pieDimension === 'category') {
+              itemIcon = getCategoryIcon(keyName, 'w-4 h-4');
+            } else if (pieDimension === 'payment') {
+              const pMeta = getPaymentMethodMeta(keyName);
+              itemIcon = getPaymentMethodIcon(pMeta.type, 'w-4 h-4');
+            }
+
+            row.innerHTML = `
+              <div class="flex items-center space-x-2 min-w-0 pr-2">
+                <span class="w-4 h-4 rounded-full bg-white border border-slate-200 text-[9px] font-black text-slate-500 flex items-center justify-center flex-shrink-0 font-mono">${idx + 1}</span>
+                <span class="flex-shrink-0 flex items-center justify-center">${itemIcon}</span>
+                <span class="font-bold text-slate-800 truncate">${escapeHtml(keyName)}</span>
+                <span class="text-[10px] font-bold text-blue-600 font-mono">(${pct}%)</span>
+              </div>
+              <span class="font-black font-mono text-slate-900 flex-shrink-0">¥${val.toLocaleString()}</span>
+            `;
+            listContainer.appendChild(row);
+          });
+        }
       }
 
       if (pieChartInstance) {
@@ -5141,8 +5514,12 @@
 
       const palette = ['#1a73e8', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#38BDF8', '#14B8A6', '#64748B', '#6366F1'];
       let backgroundColors = [];
+      let sliceOffsets = rawLabels.map(() => 0);
+
       if (pieDimension === 'member') {
         backgroundColors = rawLabels.map(m => memberMeta[m]?.color || '#94A3B8');
+        // 選択中のメンバースライスを外側へ少し浮かせて視覚強調
+        sliceOffsets = rawLabels.map(m => (m === selectedAnalyticsMember ? 12 : 0));
       } else {
         backgroundColors = rawLabels.map((_, i) => palette[i % palette.length]);
       }
@@ -5323,6 +5700,7 @@
           datasets: [{
             data: data,
             backgroundColor: backgroundColors,
+            offset: sliceOffsets,
             borderWidth: 2,
             borderColor: '#FFFFFF'
           }]
@@ -5331,8 +5709,17 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          onClick: function(event, elements) {
+            if (pieDimension === 'member' && elements && elements.length > 0) {
+              const idx = elements[0].index;
+              const clickedMember = rawLabels[idx];
+              if (clickedMember) {
+                selectAnalyticsMember(clickedMember);
+              }
+            }
+          },
           layout: {
-            padding: { top: 16, bottom: 16, left: 16, right: 16 }
+            padding: { top: 18, bottom: 18, left: 18, right: 18 }
           },
           plugins: {
             legend: {
@@ -5762,7 +6149,7 @@
         updateRecMonthDisplay('end');
         document.getElementById('recDay').value = rule.day || '25';
         document.getElementById('recTitle').value = rule.title || '';
-        document.getElementById('recAmount').value = rule.amount || '';
+        document.getElementById('recAmount').value = rule.amount ? Number(rule.amount).toLocaleString() : '';
         document.getElementById('recCategory').value = rule.category || '';
         chooseRecPaymentMethod(rule.paymentMethod || (rule.type === 'income' ? '口座入金' : '口座引落'));
         document.getElementById('recMember').value = rule.member || '';
@@ -5824,7 +6211,7 @@
       const endMonth = document.getElementById('recEndMonth').value;
       const day = document.getElementById('recDay').value;
       const title = document.getElementById('recTitle').value.trim();
-      const amount = Number(document.getElementById('recAmount').value);
+      const amount = parseAppCurrency(document.getElementById('recAmount').value);
       const category = document.getElementById('recCategory').value;
       const paymentMethod = document.getElementById('recPaymentMethod').value;
       const member = currentRecurringType === 'expense' ? document.getElementById('recMember').value : '';
@@ -6606,20 +6993,29 @@
       return filtered;
     }
 
-    function buildOffscreenDoughnutDataUrl(dimension, expenseList) {
+    function buildOffscreenDoughnutDataUrl(dimension, expenseList, excludeFamily = false) {
       const map = {};
-      expenseList.forEach(t => {
-        let key = 'その他';
-        if (dimension === 'member') {
-          key = (t.member && membersList.includes(t.member)) ? t.member : '家族全体';
-        } else if (dimension === 'category') {
-          key = t.category || 'その他';
-        } else if (dimension === 'payment') {
+      if (dimension === 'payment') {
+        expenseList.forEach(t => {
           const pMeta = getPaymentMethodMeta(t.paymentMethod);
-          key = pMeta.name || '現金';
+          const key = pMeta.name || '現金';
+          map[key] = (map[key] || 0) + (Number(t.amount) || 0);
+        });
+      } else {
+        let items = [];
+        expenseList.forEach(t => {
+          items = items.concat(expandTransactionBreakdownItems(t));
+        });
+        if (dimension === 'member' && excludeFamily) {
+          items = items.filter(it => it.member && it.member !== '家族全体' && membersList.includes(it.member));
         }
-        map[key] = (map[key] || 0) + (Number(t.amount) || 0);
-      });
+        items.forEach(it => {
+          const key = dimension === 'member'
+            ? (it.member || '家族全体')
+            : (it.category || 'その他');
+          map[key] = (map[key] || 0) + (Number(it.amount) || 0);
+        });
+      }
 
       const sortedEntries = Object.entries(map).sort((a, b) => b[1] - a[1]);
       const labels = sortedEntries.map(e => e[0]);
@@ -6716,19 +7112,83 @@
       const nowStr = new Date().toLocaleString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 
       // 「法人を除く」を適用せず全データ対象で3軸の円グラフ＋メンバー別（家族全体を除く）を生成
+      // 「法人を除く」を適用せず全データ対象で3軸の円グラフ＋メンバー別（家族全体を除く）を生成（内訳抽出も自動分解）
       const expenseList = getAnalyticsFilteredExpensesWithoutCorpExclude();
-      const expenseListWithoutFamilyAll = expenseList.filter(t => t.member && membersList.includes(t.member));
 
-      const catChart = buildOffscreenDoughnutDataUrl('category', expenseList);
-      const payChart = buildOffscreenDoughnutDataUrl('payment', expenseList);
-      const memChart = buildOffscreenDoughnutDataUrl('member', expenseList);
-      const memPersonalOnlyChart = buildOffscreenDoughnutDataUrl('member', expenseListWithoutFamilyAll);
+      const catChart = buildOffscreenDoughnutDataUrl('category', expenseList, false);
+      const payChart = buildOffscreenDoughnutDataUrl('payment', expenseList, false);
+      const memChart = buildOffscreenDoughnutDataUrl('member', expenseList, false);
+      const memPersonalOnlyChart = buildOffscreenDoughnutDataUrl('member', expenseList, true);
 
       // 5つ目：現在の収支推移グラフのCanvasを画像化
       const trendCanvas = document.getElementById('trendChartCanvas');
       const trendDataUrl = trendCanvas ? trendCanvas.toDataURL('image/png') : '';
       const modeMap = { diff: '純収支 (差額)', both: '収入と支出', fixed_variable: '固定費/変動費' };
       const trendModeLabel = modeMap[currentTrendGraphMode] || '純収支';
+
+      // 6つ目（2ページ目）：メンバー別 支出総額＆科目別内訳リスト（家族全体・法人含む全メンバー・個別抽出合算）
+      let allExpandedItems = [];
+      expenseList.forEach(t => {
+        allExpandedItems = allExpandedItems.concat(expandTransactionBreakdownItems(t));
+      });
+
+      const memberAggMap = {};
+      let grandTotalExpense = 0;
+      allExpandedItems.forEach(it => {
+        const mName = it.member || '家族全体';
+        const cName = it.category || 'その他';
+        const amt = Number(it.amount) || 0;
+        if (amt <= 0) return;
+
+        if (!memberAggMap[mName]) {
+          memberAggMap[mName] = { total: 0, cats: {} };
+        }
+        memberAggMap[mName].total += amt;
+        memberAggMap[mName].cats[cName] = (memberAggMap[mName].cats[cName] || 0) + amt;
+        grandTotalExpense += amt;
+      });
+
+      const sortedMembers = Object.entries(memberAggMap).sort((a, b) => b[1].total - a[1].total);
+
+      const memberCardsHtml = sortedMembers.length === 0
+        ? `<div class="col-span-2 border border-slate-300 rounded-xl p-6 text-center text-xs text-slate-400">この期間の支出データはありません</div>`
+        : sortedMembers.map(([mName, mData]) => {
+            const mSharePct = grandTotalExpense > 0 ? Math.round((mData.total / grandTotalExpense) * 100) : 0;
+            const meta = memberMeta[mName] || memberMeta['家族全体'];
+            const sortedCats = Object.entries(mData.cats).sort((a, b) => b[1] - a[1]);
+
+            const catRowsHtml = sortedCats.map(([cName, cAmt], idx) => {
+              const cPct = mData.total > 0 ? Math.round((cAmt / mData.total) * 100) : 0;
+              return `
+                <div class="flex items-center justify-between py-1 px-1.5 border-b border-slate-100 last:border-b-0 text-[10px]">
+                  <div class="flex items-center space-x-1.5 min-w-0 pr-2">
+                    <span class="w-4 h-4 rounded-full bg-slate-100 text-slate-600 font-mono font-bold text-[8.5px] flex items-center justify-center flex-shrink-0">${idx + 1}</span>
+                    <span class="font-bold text-slate-800 truncate">${escapeHtml(cName)}</span>
+                    <span class="text-[9px] font-mono text-blue-700 font-bold">(${cPct}%)</span>
+                  </div>
+                  <span class="font-mono font-extrabold text-slate-900 flex-shrink-0">¥${cAmt.toLocaleString()}</span>
+                </div>
+              `;
+            }).join('');
+
+            return `
+              <div class="border-2 border-slate-300 rounded-xl p-2.5 bg-white flex flex-col justify-between print-avoid-break">
+                <div>
+                  <div class="flex items-center justify-between border-b-2 border-slate-200 pb-1.5 mb-1">
+                    <div class="flex items-center space-x-1.5 min-w-0">
+                      <span style="background:${meta.color};" class="w-5 h-5 rounded-full text-white text-[10px] font-black flex items-center justify-center flex-shrink-0">${escapeHtml(mName.charAt(0))}</span>
+                      <span class="text-xs font-black text-slate-900 truncate">${escapeHtml(mName)}</span>
+                      <span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-mono text-[9px] font-bold">全体比 ${mSharePct}%</span>
+                    </div>
+                    <span class="text-xs font-black font-mono text-slate-900 flex-shrink-0">計 ¥${mData.total.toLocaleString()}</span>
+                  </div>
+                  <div class="divide-y divide-slate-100">
+                    ${catRowsHtml}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
 
       const buildChartCardHtml = (title, chartObj) => {
         if (!chartObj.dataUrl || chartObj.total === 0) {
@@ -6761,37 +7221,54 @@
       };
 
       container.innerHTML = `
-        <div class="space-y-2.5 text-slate-900">
-          <!-- レポートヘッダー -->
-          <div class="flex items-end justify-between border-b-2 border-slate-800 pb-1.5">
-            <div>
-              <h1 class="text-base font-black tracking-tight text-slate-900">スマート家計簿 家計分析レポート（5グラフ一覧）</h1>
-              <p class="text-[10.5px] font-bold text-blue-700 mt-0.5">対象期間: ${escapeHtml(periodLabel)}（全データ集計・法人含む）</p>
+        <div class="text-slate-900">
+          <!-- ==================== 1ページ目：5グラフ一覧 ==================== -->
+          <div class="space-y-2.5">
+            <div class="flex items-end justify-between border-b-2 border-slate-800 pb-1.5">
+              <div>
+                <h1 class="text-base font-black tracking-tight text-slate-900">スマート家計簿 家計分析レポート（1/2：5グラフ一覧）</h1>
+                <p class="text-[10.5px] font-bold text-blue-700 mt-0.5">対象期間: ${escapeHtml(periodLabel)}（全データ集計・家族全体・法人含む）</p>
+              </div>
+              <div class="text-right text-[9px] text-slate-500 font-mono">
+                出力日時: ${escapeHtml(nowStr)}
+              </div>
             </div>
-            <div class="text-right text-[9px] text-slate-500 font-mono">
-              出力日時: ${escapeHtml(nowStr)}
+
+            <div class="grid grid-cols-2 gap-2.5">
+              ${buildChartCardHtml('① 科目別 支出内訳', catChart)}
+              ${buildChartCardHtml('② 支払別 支出内訳', payChart)}
+              ${buildChartCardHtml('③ メンバー別 支出内訳（家族全体含む）', memChart)}
+              ${buildChartCardHtml('④ メンバー別 支出内訳（家族全体を除く）', memPersonalOnlyChart)}
+            </div>
+
+            <div class="border border-slate-300 rounded-xl p-2 bg-white flex flex-col justify-between h-[195px]">
+              <div class="flex items-center justify-between border-b border-slate-200 pb-0.5">
+                <span class="text-[11px] font-extrabold text-slate-800">⑤ 収支推移グラフ</span>
+                <span class="text-[9px] font-bold text-blue-700">${escapeHtml(trendModeLabel)}（${escapeHtml(periodLabel)}・${currentTrendPeriod === '1m' ? '日別推移' : '月別推移'}）</span>
+              </div>
+              <div class="flex-1 flex items-center justify-center overflow-hidden py-0.5">
+                ${trendDataUrl
+                  ? `<img src="${trendDataUrl}" class="max-h-[155px] w-full object-contain" />`
+                  : `<span class="text-xs text-slate-400">推移データがありません</span>`
+                }
+              </div>
             </div>
           </div>
 
-          <!-- 上段2×2 ＋ 下段ワイド1列（計5グラフ構成） -->
-          <div class="grid grid-cols-2 gap-2.5">
-            ${buildChartCardHtml('① 科目別 支出内訳', catChart)}
-            ${buildChartCardHtml('② 支払別 支出内訳', payChart)}
-            ${buildChartCardHtml('③ メンバー別 支出内訳（家族全体含む）', memChart)}
-            ${buildChartCardHtml('④ メンバー別 支出内訳（家族全体を除く）', memPersonalOnlyChart)}
-          </div>
-
-          <!-- ⑤ 収支推移グラフ（下段ワイド枠） -->
-          <div class="border border-slate-300 rounded-xl p-2 bg-white flex flex-col justify-between h-[195px]">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-0.5">
-              <span class="text-[11px] font-extrabold text-slate-800">⑤ 収支推移グラフ</span>
-              <span class="text-[9px] font-bold text-blue-700">${escapeHtml(trendModeLabel)}（${escapeHtml(periodLabel)}・${currentTrendPeriod === '1m' ? '日別推移' : '月別推移'}）</span>
+          <!-- ==================== 2ページ目：メンバー別 支出科目内訳一覧 ==================== -->
+          <div class="print-page-break space-y-2.5 pt-1">
+            <div class="flex items-end justify-between border-b-2 border-slate-800 pb-1.5">
+              <div>
+                <h1 class="text-base font-black tracking-tight text-slate-900">スマート家計簿 メンバー別 支出科目内訳一覧（2/2）</h1>
+                <p class="text-[10.5px] font-bold text-blue-700 mt-0.5">対象期間: ${escapeHtml(periodLabel)} ／ 支出総額: ¥${grandTotalExpense.toLocaleString()}（家族全体・法人含む）</p>
+              </div>
+              <div class="text-right text-[9px] text-slate-500 font-mono">
+                出力日時: ${escapeHtml(nowStr)}
+              </div>
             </div>
-            <div class="flex-1 flex items-center justify-center overflow-hidden py-0.5">
-              ${trendDataUrl
-                ? `<img src="${trendDataUrl}" class="max-h-[155px] w-full object-contain" />`
-                : `<span class="text-xs text-slate-400">推移データがありません</span>`
-              }
+
+            <div class="grid grid-cols-2 gap-2.5 items-start">
+              ${memberCardsHtml}
             </div>
           </div>
         </div>
