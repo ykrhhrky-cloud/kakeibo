@@ -198,7 +198,7 @@
         <div class="min-w-0">
           <div class="flex items-center space-x-1.5 whitespace-nowrap">
             <h1 class="text-sm font-extrabold tracking-tight text-slate-800 leading-none whitespace-nowrap">スマート家計簿</h1>
-            <span class="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[8.5px] border border-emerald-200/80 shadow-2xs whitespace-nowrap">v1.42</span>
+            <span class="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[8.5px] border border-emerald-200/80 shadow-2xs whitespace-nowrap">v2.01</span>
           </div>
           <span id="headerPeriodSub" class="text-[10px] font-bold text-blue-600 block mt-0.5 leading-none">当月</span>
         </div>
@@ -403,8 +403,8 @@
             
             <div class="flex items-center space-x-1">
               <select id="sortOrder" onchange="renderTransactionsList()" class="bg-slate-100 text-slate-700 rounded-lg px-1.5 py-0.5 text-[10px] font-bold outline-none border border-slate-200/50">
-                <option value="date_desc">最新順</option>
-                <option value="date_asc">古い順</option>
+                <option value="date_asc" selected>日付の小さい順</option>
+                <option value="date_desc">日付の大きい順</option>
                 <option value="amount_desc">金額が高い順</option>
                 <option value="amount_asc">金額が安い順</option>
                 <option value="member">メンバー別</option>
@@ -474,169 +474,200 @@
       </section>
 
       <!-- ==================== TAB 2: 推移グラフ・分析 ==================== -->
-      <section id="view-analytics" class="hidden flex-1 overflow-y-auto custom-scrollbar pr-1 space-y-3">
+      <section id="view-analytics" class="hidden flex-1 overflow-y-auto custom-scrollbar pr-1 space-y-3 pb-3">
         
-        <div class="bg-white rounded-3xl p-3 card-shadow border-2 border-slate-200/90 space-y-2">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center space-x-1.5">
-              <span class="w-5 h-5 rounded-lg bg-blue-50 border border-blue-200/60 flex items-center justify-center flex-shrink-0">
-                <svg class="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" stroke-width="2"/><line x1="16" y1="2" x2="16" y2="6" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="2" x2="8" y2="6" stroke-width="2" stroke-linecap="round"/><line x1="3" y1="10" x2="21" y2="10" stroke-width="2"/></svg>
-              </span>
-              <span class="text-xs font-extrabold text-slate-800">分析対象期間</span>
-            </div>
-            
-            <button type="button" onclick="resetAnalyticsToCurrentMonth()" class="px-2 py-0.5 rounded-full bg-blue-600 text-white hover:bg-blue-700 text-[10px] font-black active:scale-95 transition flex items-center space-x-0.5 shadow-2xs">
+        <!-- 共通コントロールバー（全グラフ一括同期・法人除外） -->
+        <div class="bg-white rounded-2xl px-3.5 py-2.5 card-shadow border-2 border-slate-200/90 flex items-center justify-between gap-2">
+          <div class="flex items-center space-x-1.5 min-w-0">
+            <span class="w-5 h-5 rounded-lg bg-blue-50 border border-blue-200/60 flex items-center justify-center flex-shrink-0">
+              <svg class="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            </span>
+            <span class="text-xs font-extrabold text-slate-800 truncate">家計分析ダッシュボード</span>
+          </div>
+
+          <div class="flex items-center space-x-1.5 flex-shrink-0">
+            <button type="button" id="btnExcludeCorporate" onclick="toggleExcludeCorporate()" class="px-2.5 py-1 rounded-xl text-[9.5px] font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 active:scale-95 transition flex-shrink-0">
+              法人を除く
+            </button>
+            <button type="button" onclick="resetAllAnalyticsCardsToDefault()" class="px-2 py-1 rounded-xl bg-blue-600 text-white hover:bg-blue-700 text-[9.5px] font-black active:scale-95 transition flex items-center space-x-0.5 shadow-2xs" title="全グラフを初期期間に戻す">
               <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 10h10a5 5 0 015 5v2m0 0l-3-3m3 3l3-3"/></svg>
-              <span>当月</span>
-            </button>
-          </div>
-
-          <div class="flex items-center space-x-2 pt-0.5 text-xs">
-            <div class="flex-1 flex items-center space-x-1 bg-slate-50 border border-slate-200/80 rounded-xl px-2 py-1">
-              <span class="text-[10px] text-slate-400 font-bold">年:</span>
-              <select id="trendYearSelect" onchange="setAnalyticsTrendYear(this.value)" class="bg-transparent text-slate-800 font-bold text-xs outline-none flex-1"></select>
-            </div>
-
-            <div class="flex-1 flex items-center space-x-1 bg-slate-50 border border-slate-200/80 rounded-xl px-2 py-1">
-              <span class="text-[10px] text-slate-400 font-bold">月:</span>
-              <select id="trendMonthSelect" onchange="setAnalyticsTrendMonth(this.value)" class="bg-transparent text-slate-800 font-bold text-xs outline-none flex-1">
-                <option value="1">1月</option>
-                <option value="2">2月</option>
-                <option value="3">3月</option>
-                <option value="4">4月</option>
-                <option value="5">5月</option>
-                <option value="6">6月</option>
-                <option value="7">7月</option>
-                <option value="8">8月</option>
-                <option value="9">9月</option>
-                <option value="10">10月</option>
-                <option value="11">11月</option>
-                <option value="12">12月</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="flex items-center space-x-1.5 overflow-x-auto no-scrollbar py-0.5">
-            <button type="button" onclick="setAnalyticsTrendPeriod('1m')" id="btnTrend1m" class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-white text-blue-600 shadow-xs border border-blue-200 transition whitespace-nowrap">1ヶ月</button>
-            <button type="button" onclick="setAnalyticsTrendPeriod('3m')" id="btnTrend3m" class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap">3ヶ月</button>
-            <button type="button" onclick="setAnalyticsTrendPeriod('6m')" id="btnTrend6m" class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap">6ヶ月</button>
-            <button type="button" onclick="setAnalyticsTrendPeriod('12m')" id="btnTrend12m" class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap">12ヶ月</button>
-            <button type="button" onclick="setAnalyticsTrendPeriod('all')" id="btnTrendAll" class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap">全期間</button>
-            <button type="button" onclick="openTrendCustomDateModal()" id="btnTrendCustom" class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center space-x-1 transition whitespace-nowrap">
-              <svg class="w-3 h-3 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" stroke-width="2"/><line x1="3" y1="10" x2="21" y2="10" stroke-width="2"/></svg>
-              <span id="trendCustomBtnText">直接指定...</span>
-            </button>
-          </div>
-
-          <div id="analyticsMonthNavigator" class="flex items-center justify-between pt-1 border-t border-slate-100 text-xs">
-            <button type="button" onclick="shiftAnalyticsMonth(-1)" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold active:scale-95 transition flex items-center space-x-1 text-[11px]">
-              <span>◀</span><span>前月</span>
-            </button>
-            
-            <div class="text-center">
-              <span id="analyticsMonthTitle" class="text-xs font-black text-slate-800 font-mono">2026年10月</span>
-              <span id="trendPeriodLabelDisplay" class="text-[9.5px] text-blue-600 font-bold block">当月</span>
-            </div>
-
-            <button type="button" onclick="shiftAnalyticsMonth(1)" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold active:scale-95 transition flex items-center space-x-1 text-[11px]">
-              <span>翌月</span><span>▶</span>
+              <span>当月基準</span>
             </button>
           </div>
         </div>
 
-        <!-- 円グラフ（内訳軸：メンバー別 / 科目別 / 支払別） -->
-        <div id="pieChartCardArea" class="bg-white rounded-3xl p-4 card-shadow border-2 border-slate-200/90 space-y-2.5 will-change-transform select-none cursor-grab active:cursor-grabbing">
-          <div class="flex items-center justify-between pb-1 border-b border-slate-100 flex-wrap gap-y-1">
-            <div class="flex items-center space-x-1.5 min-w-0">
-              <span class="w-5 h-5 rounded-lg bg-blue-50 border border-blue-200/60 flex items-center justify-center flex-shrink-0">
-                <svg class="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </span>
-              <h2 class="text-xs font-extrabold text-slate-800" id="pieChartTitleDisplay">科目別 支出内訳</h2>
-              <!-- 対象期間バッジ（円グラフ） -->
-              <span id="pieChartPeriodBadge" class="px-1.5 py-0.2 rounded-md bg-blue-50 text-blue-700 font-mono font-bold text-[9px] border border-blue-200/80 shadow-2xs truncate max-w-[120px]">当月</span>
-            </div>
-
-            <!-- 内訳軸切り替え（初期値を科目別に設定） -->
-            <div class="flex items-center space-x-1 p-0.5 bg-slate-100 rounded-xl text-[10px] font-bold flex-shrink-0">
-              <button type="button" onclick="setPieDimension('category')" id="btnPieDimCat" class="px-2 py-0.5 rounded-lg bg-white text-blue-600 shadow-2xs transition">
-                科目別
-              </button>
-              <button type="button" onclick="setPieDimension('payment')" id="btnPieDimPay" class="px-2 py-0.5 rounded-lg text-slate-500 hover:text-slate-800 transition">
-                支払別
-              </button>
-              <button type="button" onclick="setPieDimension('member')" id="btnPieDimMember" class="px-2 py-0.5 rounded-lg text-slate-500 hover:text-slate-800 transition">
-                メンバー別
-              </button>
-            </div>
-          </div>
-
-          <!-- 科目選択時の固定費/変動費スコープ切り替え ＆ 家族全体を除く / 法人を除くボタン -->
-          <div class="flex items-center justify-between gap-1.5 flex-wrap">
-            <div id="pieScopeToggleArea" class="flex items-center space-x-1 p-0.5 bg-slate-100 rounded-xl text-[9.5px] font-bold flex-shrink-0">
-              <button type="button" onclick="setPieExpenseScope('all')" id="btnPieScopeAll" class="px-2 py-0.5 rounded-lg bg-white text-blue-600 shadow-2xs transition">全支出</button>
-              <button type="button" onclick="setPieExpenseScope('variable')" id="btnPieScopeVariable" class="px-2 py-0.5 rounded-lg text-slate-500 hover:text-slate-800 transition">変動費のみ</button>
-              <button type="button" onclick="setPieExpenseScope('fixed')" id="btnPieScopeFixed" class="px-2 py-0.5 rounded-lg text-slate-500 hover:text-slate-800 transition">固定費のみ</button>
-            </div>
-
-            <div class="flex items-center space-x-1.5 ml-auto flex-shrink-0">
-              <!-- 家族全体を除くボタン（メンバー別選択時のみ表示） -->
-              <button type="button" id="btnExcludeFamilyAll" onclick="toggleExcludeFamilyAll()" class="hidden px-2.5 py-1 rounded-xl text-[9.5px] font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 active:scale-95 transition flex-shrink-0">
-                家族全体を除く
-              </button>
-
-              <!-- 法人を除く文字ボタン（アイコンなし・シンプルなトグル） -->
-              <button type="button" id="btnExcludeCorporate" onclick="toggleExcludeCorporate()" class="px-2.5 py-1 rounded-xl text-[9.5px] font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 active:scale-95 transition flex-shrink-0">
-                法人を除く
-              </button>
-            </div>
-          </div>
-
-          <div class="relative w-full h-72 flex items-center justify-center">
-            <canvas id="pieChartCanvas"></canvas>
-            <div id="pieEmptyState" class="hidden absolute inset-0 flex items-center justify-center text-xs text-slate-400">
-              この期間の支出データはありません
-            </div>
-          </div>
-
-          <div id="rankingSectionWrapper" class="pt-2 border-t border-slate-100">
-            <!-- メンバー別選択時のみ表示されるコンパクトピルバー（カラードット付き・1行均等収容） -->
-            <div id="memberBreakdownSelectorBar" class="hidden pb-2 mb-1.5 border-b border-slate-100 grid grid-flow-col auto-cols-fr gap-1"></div>
-
-            <button type="button" onclick="toggleRankingCollapse()" class="w-full flex items-center justify-between py-1 px-1 rounded-xl hover:bg-slate-50 text-slate-700 transition active:scale-[0.99]">
-              <div class="flex items-center space-x-1.5 min-w-0">
+        <!-- ① 円グラフカード（支出内訳：左右スワイプ月切替 ＋ 個別期間バッジ ＋ 折り畳み） -->
+        <div class="relative overflow-hidden rounded-3xl">
+          <div id="pieChartCardArea" class="bg-white rounded-3xl p-4 card-shadow border-2 border-slate-200/90 space-y-2.5 will-change-transform select-none">
+            <!-- カードヘッダー（タップで折り畳み） -->
+            <div onclick="toggleAnalyticsCardCollapse('pie')" class="flex items-center justify-between pb-1.5 border-b border-slate-100 cursor-pointer">
+              <div class="flex items-center space-x-1.5 min-w-0 pr-1">
                 <span class="w-5 h-5 rounded-lg bg-blue-50 border border-blue-200/60 flex items-center justify-center flex-shrink-0">
-                  <svg class="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2" stroke-width="2"/><line x1="9" y1="9" x2="15" y2="9" stroke-width="2" stroke-linecap="round"/><line x1="9" y1="13" x2="15" y2="13" stroke-width="2" stroke-linecap="round"/><line x1="9" y1="17" x2="12" y2="17" stroke-width="2" stroke-linecap="round"/></svg>
+                  <svg class="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </span>
-                <span id="rankingSectionTitle" class="text-xs font-extrabold text-slate-800 truncate">ランキング詳細リスト</span>
-                <span id="rankingItemCountBadge" class="text-[10px] text-slate-400 font-bold flex-shrink-0">(0件)</span>
+                <h2 class="text-xs font-extrabold text-slate-800 truncate" id="pieChartTitleDisplay">科目別 支出内訳</h2>
+                <button type="button" onclick="event.stopPropagation(); openChartPeriodModal('pie');" class="px-2 py-0.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-mono font-extrabold text-[9.5px] border border-blue-200/80 shadow-2xs active:scale-95 transition flex items-center space-x-0.5 flex-shrink-0">
+                  <span id="pieChartPeriodBadge">2026年12月</span>
+                  <span>✎</span>
+                </button>
               </div>
-              <svg id="rankingCollapseArrow" class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
-            </button>
-            <div id="pieBreakdownListContainer" class="hidden pt-1.5 space-y-1.5 max-h-56 overflow-y-auto custom-scrollbar animate-scale-up"></div>
+              <svg id="arrowAnalyticsCard_pie" class="w-4 h-4 text-slate-400 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+            </div>
+
+            <!-- カード本体 -->
+            <div id="bodyAnalyticsCard_pie" class="space-y-2.5">
+              <!-- 単月時のみ表示される前月・翌月ナビ（左右スワイプでも切替可能） -->
+              <div id="pieMonthSwipeHintBar" class="flex items-center justify-between bg-slate-50/90 border border-slate-200/70 rounded-xl px-2.5 py-1 text-[10px]">
+                <button type="button" onclick="animatedShiftPieMonth(-1)" class="font-extrabold text-slate-600 hover:text-blue-600 active:scale-90 transition px-1.5 py-0.5">◀ 前月</button>
+                <span class="text-[9.5px] font-bold text-slate-400">左右スワイプで月切替</span>
+                <button type="button" onclick="animatedShiftPieMonth(1)" class="font-extrabold text-slate-600 hover:text-blue-600 active:scale-90 transition px-1.5 py-0.5">翌月 ▶</button>
+              </div>
+
+              <!-- 内訳軸切替 ＆ スコープ・家族全体除外 -->
+              <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                <div class="flex items-center space-x-1 p-0.5 bg-slate-100 rounded-xl text-[10px] font-bold flex-shrink-0">
+                  <button type="button" onclick="setPieDimension('category')" id="btnPieDimCat" class="px-2 py-0.5 rounded-lg bg-white text-blue-600 shadow-2xs transition">科目別</button>
+                  <button type="button" onclick="setPieDimension('payment')" id="btnPieDimPay" class="px-2 py-0.5 rounded-lg text-slate-500 hover:text-slate-800 transition">支払別</button>
+                  <button type="button" onclick="setPieDimension('member')" id="btnPieDimMember" class="px-2 py-0.5 rounded-lg text-slate-500 hover:text-slate-800 transition">メンバー別</button>
+                </div>
+
+                <div class="flex items-center space-x-1 ml-auto flex-shrink-0">
+                  <div id="pieScopeToggleArea" class="flex items-center space-x-0.5 p-0.5 bg-slate-100 rounded-xl text-[9px] font-bold">
+                    <button type="button" onclick="setPieExpenseScope('all')" id="btnPieScopeAll" class="px-1.5 py-0.5 rounded-lg bg-white text-blue-600 shadow-2xs transition">全支出</button>
+                    <button type="button" onclick="setPieExpenseScope('variable')" id="btnPieScopeVariable" class="px-1.5 py-0.5 rounded-lg text-slate-500 hover:text-slate-800 transition">変動</button>
+                    <button type="button" onclick="setPieExpenseScope('fixed')" id="btnPieScopeFixed" class="px-1.5 py-0.5 rounded-lg text-slate-500 hover:text-slate-800 transition">固定</button>
+                  </div>
+
+                  <button type="button" id="btnExcludeFamilyAll" onclick="toggleExcludeFamilyAll()" class="hidden px-2 py-1 rounded-xl text-[9px] font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 active:scale-95 transition">
+                    家族全体を除く
+                  </button>
+                </div>
+              </div>
+
+              <div class="relative w-full h-72 flex items-center justify-center">
+                <canvas id="pieChartCanvas"></canvas>
+                <div id="pieEmptyState" class="hidden absolute inset-0 flex items-center justify-center text-xs text-slate-400">
+                  この期間の支出データはありません
+                </div>
+              </div>
+
+              <div id="rankingSectionWrapper" class="pt-2 border-t border-slate-100">
+                <div id="memberBreakdownSelectorBar" class="hidden pb-2 mb-1.5 border-b border-slate-100 grid grid-flow-col auto-cols-fr gap-1"></div>
+
+                <button type="button" onclick="toggleRankingCollapse()" class="w-full flex items-center justify-between py-1 px-1 rounded-xl hover:bg-slate-50 text-slate-700 transition active:scale-[0.99]">
+                  <div class="flex items-center space-x-1.5 min-w-0">
+                    <span class="w-5 h-5 rounded-lg bg-blue-50 border border-blue-200/60 flex items-center justify-center flex-shrink-0">
+                      <svg class="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2" stroke-width="2"/><line x1="9" y1="9" x2="15" y2="9" stroke-width="2" stroke-linecap="round"/><line x1="9" y1="13" x2="15" y2="13" stroke-width="2" stroke-linecap="round"/><line x1="9" y1="17" x2="12" y2="17" stroke-width="2" stroke-linecap="round"/></svg>
+                    </span>
+                    <span id="rankingSectionTitle" class="text-xs font-extrabold text-slate-800 truncate">ランキング詳細リスト</span>
+                    <span id="rankingItemCountBadge" class="text-[10px] text-slate-400 font-bold flex-shrink-0">(0件)</span>
+                  </div>
+                  <svg id="rankingCollapseArrow" class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div id="pieBreakdownListContainer" class="hidden pt-1.5 space-y-1.5 max-h-56 overflow-y-auto custom-scrollbar animate-scale-up"></div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- 収支推移グラフ -->
+        <!-- ② 支出総額・科目別推移カード（前年同期棒グラフ比較 ＋ 複数科目比較 ＋ 個別期間バッジ ＋ 折り畳み） -->
         <div class="bg-white rounded-3xl p-4 card-shadow border-2 border-slate-200/90 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center space-x-1.5 min-w-0">
-              <h2 class="text-xs font-bold text-slate-900">収支推移グラフ</h2>
-              <!-- 対象期間バッジ（推移グラフ） -->
-              <span id="trendChartPeriodBadge" class="px-1.5 py-0.2 rounded-md bg-blue-50 text-blue-700 font-mono font-bold text-[9px] border border-blue-200/80 shadow-2xs truncate max-w-[120px]">当月 (日別)</span>
+          <!-- カードヘッダー（タップで折り畳み） -->
+          <div onclick="toggleAnalyticsCardCollapse('expenseTrend')" class="flex items-center justify-between pb-1.5 border-b border-slate-100 cursor-pointer">
+            <div class="flex items-center space-x-1.5 min-w-0 pr-1">
+              <span class="w-5 h-5 rounded-lg bg-rose-50 border border-rose-200/60 flex items-center justify-center flex-shrink-0">
+                <svg class="w-3 h-3 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+              </span>
+              <h2 class="text-xs font-extrabold text-slate-800 truncate">支出総額・科目別推移</h2>
+              <button type="button" onclick="event.stopPropagation(); openChartPeriodModal('expenseTrend');" class="px-2 py-0.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-mono font-extrabold text-[9.5px] border border-blue-200/80 shadow-2xs active:scale-95 transition flex items-center space-x-0.5 flex-shrink-0">
+                <span id="expenseTrendPeriodBadge">直近6ヶ月</span>
+                <span>✎</span>
+              </button>
             </div>
-            <span class="text-[10px] text-slate-400 font-semibold flex-shrink-0" id="trendChartSubLabel">日別/月別推移</span>
+            <svg id="arrowAnalyticsCard_expenseTrend" class="w-4 h-4 text-slate-400 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
           </div>
 
-          <div class="flex items-center space-x-1.5 p-1 bg-slate-50 rounded-2xl border border-slate-100 text-[11px] font-bold">
-            <button type="button" onclick="setAnalyticsGraphMode('diff')" id="btnGraphModeDiff" class="flex-1 py-1 rounded-xl bg-white text-blue-600 shadow-xs transition text-center">純収支 (差額)</button>
-            <button type="button" onclick="setAnalyticsGraphMode('both')" id="btnGraphModeBoth" class="flex-1 py-1 rounded-xl text-slate-500 hover:text-slate-800 transition text-center">収入と支出</button>
-            <button type="button" onclick="setAnalyticsGraphMode('fixed_variable')" id="btnGraphModeFixedVar" class="flex-1 py-1 rounded-xl text-slate-500 hover:text-slate-800 transition text-center">固定費/変動費</button>
+          <!-- カード本体 -->
+          <div id="bodyAnalyticsCard_expenseTrend" class="space-y-2.5">
+            <!-- タブ切替：支出総額（前年同期比較） / 科目別推移（複数比較） -->
+            <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-2xl text-[10.5px] font-bold">
+              <button type="button" onclick="setExpenseTrendTab('total')" id="btnExpTrendTabTotal" class="py-1 rounded-xl bg-white text-blue-600 shadow-xs transition text-center font-black">
+                支出総額 (前年同期比較)
+              </button>
+              <button type="button" onclick="setExpenseTrendTab('category')" id="btnExpTrendTabCategory" class="py-1 rounded-xl text-slate-500 hover:text-slate-800 transition text-center font-bold">
+                科目別推移 (複数比較)
+              </button>
+            </div>
+
+            <!-- モードA：支出総額の指標サマリーバー（当期支出合計 / 平均 / 前年同期合計 / 前年比） -->
+            <div id="expenseTrendMetricsBar" class="grid grid-cols-2 gap-1.5 bg-slate-50/90 border border-slate-200/80 rounded-2xl p-2 text-[10px]">
+              <div class="bg-white rounded-xl p-1.5 px-2 border border-slate-100 flex items-center justify-between">
+                <span class="font-bold text-slate-500">当期支出合計</span>
+                <span id="metricCurrentExpTotal" class="font-mono font-black text-slate-900 text-[11px]">¥0</span>
+              </div>
+              <div class="bg-white rounded-xl p-1.5 px-2 border border-slate-100 flex items-center justify-between">
+                <span class="font-bold text-slate-500">期間平均</span>
+                <span id="metricCurrentExpAvg" class="font-mono font-black text-slate-700 text-[11px]">¥0</span>
+              </div>
+              <div class="bg-white rounded-xl p-1.5 px-2 border border-slate-100 flex items-center justify-between">
+                <span class="font-bold text-slate-500">前年同期合計</span>
+                <span id="metricPrevYearExpTotal" class="font-mono font-black text-slate-600 text-[11px]">¥0</span>
+              </div>
+              <div class="bg-white rounded-xl p-1.5 px-2 border border-slate-100 flex items-center justify-between">
+                <span class="font-bold text-slate-500">前年比</span>
+                <span id="metricYoYDiffBadge" class="font-mono font-black text-slate-600 text-[10px]">±¥0 (0%)</span>
+              </div>
+            </div>
+
+            <!-- モードB：科目別推移ピルチップセレクター（localStorage自動保存） -->
+            <div id="categoryTrendSelectorArea" class="hidden space-y-1.5 bg-slate-50/90 border border-slate-200/80 rounded-2xl p-2">
+              <div class="flex items-center justify-between px-0.5">
+                <span class="text-[9.5px] font-extrabold text-slate-500">比較する科目をタップ（選択状態を自動保存）</span>
+                <button type="button" onclick="resetSelectedTrendCategories()" class="text-[9px] font-bold text-blue-600 hover:underline">リセット</button>
+              </div>
+              <div id="categoryTrendChipsContainer" class="flex flex-wrap gap-1 max-h-24 overflow-y-auto custom-scrollbar"></div>
+            </div>
+
+            <!-- グラフキャンバス -->
+            <div class="relative w-full h-56">
+              <canvas id="expenseTrendChartCanvas"></canvas>
+              <div id="expenseTrendEmptyState" class="hidden absolute inset-0 flex items-center justify-center text-xs text-slate-400">
+                この期間の支出データはありません
+              </div>
+            </div>
           </div>
-          
-          <div class="relative w-full h-52">
-            <canvas id="trendChartCanvas"></canvas>
-            <div id="trendEmptyState" class="hidden absolute inset-0 flex items-center justify-center text-xs text-slate-400">
-              データがまだありません
+        </div>
+
+        <!-- ③ 全体収支バランス推移カード（純収支 / 収入と支出 / 固定費・変動費 ＋ 個別期間バッジ ＋ 折り畳み） -->
+        <div class="bg-white rounded-3xl p-4 card-shadow border-2 border-slate-200/90 space-y-2.5">
+          <!-- カードヘッダー（タップで折り畳み） -->
+          <div onclick="toggleAnalyticsCardCollapse('balanceTrend')" class="flex items-center justify-between pb-1.5 border-b border-slate-100 cursor-pointer">
+            <div class="flex items-center space-x-1.5 min-w-0 pr-1">
+              <span class="w-5 h-5 rounded-lg bg-emerald-50 border border-emerald-200/60 flex items-center justify-center flex-shrink-0">
+                <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/></svg>
+              </span>
+              <h2 class="text-xs font-extrabold text-slate-800 truncate">全体収支バランス推移</h2>
+              <button type="button" onclick="event.stopPropagation(); openChartPeriodModal('balanceTrend');" class="px-2 py-0.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-mono font-extrabold text-[9.5px] border border-blue-200/80 shadow-2xs active:scale-95 transition flex items-center space-x-0.5 flex-shrink-0">
+                <span id="balanceTrendPeriodBadge">直近6ヶ月</span>
+                <span>✎</span>
+              </button>
+            </div>
+            <svg id="arrowAnalyticsCard_balanceTrend" class="w-4 h-4 text-slate-400 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+
+          <!-- カード本体 -->
+          <div id="bodyAnalyticsCard_balanceTrend" class="space-y-2.5">
+            <div class="flex items-center space-x-1.5 p-1 bg-slate-50 rounded-2xl border border-slate-100 text-[10.5px] font-bold">
+              <button type="button" onclick="setAnalyticsGraphMode('diff')" id="btnGraphModeDiff" class="flex-1 py-1 rounded-xl bg-white text-blue-600 shadow-xs transition text-center">純収支 (差額)</button>
+              <button type="button" onclick="setAnalyticsGraphMode('both')" id="btnGraphModeBoth" class="flex-1 py-1 rounded-xl text-slate-500 hover:text-slate-800 transition text-center">収入と支出</button>
+              <button type="button" onclick="setAnalyticsGraphMode('fixed_variable')" id="btnGraphModeFixedVar" class="flex-1 py-1 rounded-xl text-slate-500 hover:text-slate-800 transition text-center">固定費/変動費</button>
+            </div>
+            
+            <div class="relative w-full h-52">
+              <canvas id="trendChartCanvas"></canvas>
+              <div id="trendEmptyState" class="hidden absolute inset-0 flex items-center justify-center text-xs text-slate-400">
+                データがまだありません
+              </div>
             </div>
           </div>
         </div>
@@ -790,18 +821,19 @@
           <span>支払い方法が不明です。選択してください</span>
         </div>
 
-        <div>
-          <label class="block text-[10.5px] font-bold text-slate-600 mb-1">対象メンバー</label>
-          <select id="confReceiptMember" onchange="updateSplitsSummaryUI('receipt')" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500"></select>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10.5px] font-bold text-slate-600 mb-1">対象メンバー</label>
+            <select id="confReceiptMember" onchange="updateSplitsSummaryUI('receipt')" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500"></select>
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-bold text-slate-600 mb-1">メモ / 購入品目</label>
+            <input type="text" id="confReceiptMemo" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500">
+          </div>
         </div>
 
-        <div>
-          <label class="block text-[10.5px] font-bold text-slate-600 mb-1">購入品メモ</label>
-          <input type="text" id="confReceiptMemo" placeholder="購入品の内訳など" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500">
-        </div>
-
-        <!-- 一部を別科目・別メンバーで抽出（レシート確認用） -->
-        <div class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-2.5 space-y-1.5">
+        <!-- 一部を別科目・メンバーで抽出（レシート確認用） -->
+        <div class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-2 space-y-1.5">
           <div class="flex items-center justify-between">
             <div class="flex items-center space-x-1">
               <span class="text-[10px] font-extrabold text-slate-600">一部を別科目・メンバーで抽出</span>
@@ -819,26 +851,77 @@
         </div>
       </div>
 
-      <!-- 重複検知アラートバッジ（ボタン直上に配置） -->
-      <div id="confReceiptDuplicateAlert" class="hidden p-2.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-[10.5px] font-bold flex items-start space-x-2 animate-scale-up">
-        <svg class="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-        <div>
-          <span class="font-extrabold block">重複の可能性があります</span>
-          <span id="confReceiptDuplicateDesc" class="text-[9.5px] text-rose-600 font-medium">既に同じ日付・金額の明細が存在します</span>
+      <!-- 重複警告メッセージ（下部ボタン直上） -->
+      <div id="confReceiptDuplicateAlert" class="hidden p-2.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 space-y-0.5">
+        <div class="text-[11px] font-black text-rose-700">重複の可能性があります</div>
+        <div id="confReceiptDuplicateDesc" class="text-[10px] font-semibold text-rose-600 leading-snug">すでに同じ日付・同じ金額の明細が登録されています</div>
+      </div>
+
+      <!-- 下部3択アクションボタン -->
+      <div class="grid grid-cols-3 gap-1.5 pt-1">
+        <button type="button" id="btnSkipReceiptItem" onclick="skipReceiptItem()" class="py-2.5 px-1 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-600 active:scale-95 transition">
+          登録をやめる
+        </button>
+        <button type="button" onclick="retakeReceipt()" class="py-2.5 px-1 rounded-2xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-[11px] font-bold text-blue-700 active:scale-95 transition">
+          撮影をやり直す
+        </button>
+        <button type="button" onclick="confirmSaveReceiptTransaction()" class="py-2.5 px-1 rounded-2xl bg-blue-600 hover:bg-blue-700 text-[11px] font-extrabold text-white shadow-md active:scale-95 transition">
+          <span id="btnConfirmReceiptText">登録する</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- グラフ個別期間設定モーダル -->
+  <div id="trendCustomDateModal" onclick="if(event.target === this) closeModal('trendCustomDateModal')" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-3.5 animate-scale-up">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 id="chartPeriodModalTitle" class="text-sm font-extrabold text-slate-800">グラフの対象期間設定</h3>
+        <button onclick="closeModal('trendCustomDateModal')" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+
+      <!-- 基準年月 -->
+      <div class="space-y-1">
+        <label class="block text-[10.5px] font-bold text-slate-600">基準年月</label>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="modalChartYearSelect" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 outline-none focus:border-blue-500"></select>
+          <select id="modalChartMonthSelect" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 outline-none focus:border-blue-500">
+            <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+            <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+            <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+            <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+          </select>
         </div>
       </div>
 
-      <!-- ワンタップ3択アクション -->
-      <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100">
-        <button type="button" onclick="skipReceiptItem()" id="btnSkipReceiptItem" class="py-2.5 px-1.5 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-600 active:scale-95 transition text-center truncate">
-          登録をやめる
-        </button>
-        <button type="button" onclick="retakeReceipt()" class="py-2.5 px-1.5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-700 active:scale-95 transition text-center truncate">
-          撮影をやり直す
-        </button>
-        <button type="button" onclick="confirmSaveReceiptTransaction()" id="btnConfirmReceiptSubmit" class="py-2.5 px-1.5 rounded-2xl bg-blue-600 text-[11px] font-bold text-white hover:bg-blue-700 active:scale-95 transition shadow-sm text-center truncate">
-          <span id="btnConfirmReceiptText">登録する</span>
-        </button>
+      <!-- 期間スパン選択 -->
+      <div class="space-y-1">
+        <label class="block text-[10.5px] font-bold text-slate-600">集計スパン</label>
+        <div class="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
+          <button type="button" onclick="selectModalChartSpan('1m')" id="btnModalSpan_1m" class="py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition">1ヶ月</button>
+          <button type="button" onclick="selectModalChartSpan('3m')" id="btnModalSpan_3m" class="py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition">3ヶ月</button>
+          <button type="button" onclick="selectModalChartSpan('6m')" id="btnModalSpan_6m" class="py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition">6ヶ月</button>
+          <button type="button" onclick="selectModalChartSpan('12m')" id="btnModalSpan_12m" class="py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition">12ヶ月</button>
+          <button type="button" onclick="selectModalChartSpan('all')" id="btnModalSpan_all" class="py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition">全期間</button>
+          <button type="button" onclick="selectModalChartSpan('custom')" id="btnModalSpan_custom" class="py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition">直接指定</button>
+        </div>
+      </div>
+
+      <!-- 直接指定カレンダー（custom選択時のみ展開） -->
+      <div id="modalChartCustomDateArea" class="hidden space-y-2 pt-1 border-t border-slate-100">
+        <div>
+          <label class="block text-[10.5px] font-bold text-slate-600 mb-0.5">開始日</label>
+          <input type="date" id="trendCustomStartDate" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
+        </div>
+        <div>
+          <label class="block text-[10.5px] font-bold text-slate-600 mb-0.5">終了日</label>
+          <input type="date" id="trendCustomEndDate" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
+        </div>
+      </div>
+
+      <div class="flex space-x-2 pt-1">
+        <button onclick="closeModal('trendCustomDateModal')" class="flex-1 py-2.5 rounded-2xl border border-slate-200 text-xs font-bold text-slate-600">キャンセル</button>
+        <button onclick="applyChartPeriodSettings()" class="flex-1 py-2.5 rounded-2xl bg-blue-600 text-xs font-bold text-white hover:bg-blue-700 active:scale-95 transition">適用する</button>
       </div>
     </div>
   </div>
@@ -946,7 +1029,7 @@
           <label class="block text-[10px] font-bold text-slate-600 mb-0.5">内容 / 店舗名</label>
           <input type="text" id="manualTitle" list="titleSuggestions" placeholder="例: スーパー、電気代、ランチ" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
           <datalist id="titleSuggestions"></datalist>
-          <div id="quickTitleChips" class="flex flex-wrap gap-1 mt-1 max-h-[36px] overflow-hidden"></div>
+          <div id="quickTitleChips" class="flex flex-wrap gap-1 mt-1.5"></div>
         </div>
 
         <!-- メモ (任意) -->
@@ -1500,30 +1583,6 @@
     </div>
   </div>
 
-  <!-- 推移グラフ期間直接指定モーダル -->
-  <div id="trendCustomDateModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-3 animate-scale-up">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-        <h3 class="text-sm font-bold text-slate-800">推移グラフの期間指定</h3>
-        <button onclick="closeModal('trendCustomDateModal')" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
-      </div>
-      <div class="space-y-2.5">
-        <div>
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">開始日</label>
-          <input type="date" id="trendCustomStartDate" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500">
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">終了日</label>
-          <input type="date" id="trendCustomEndDate" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500">
-        </div>
-      </div>
-      <div class="flex space-x-2 pt-1">
-        <button onclick="closeModal('trendCustomDateModal')" class="flex-1 py-2.5 rounded-2xl border border-slate-200 text-xs font-bold text-slate-600">キャンセル</button>
-        <button onclick="applyTrendCustomDateRange()" class="flex-1 py-2.5 rounded-2xl bg-blue-600 text-xs font-bold text-white hover:bg-blue-700 active:scale-95 transition">グラフに適用</button>
-      </div>
-    </div>
-  </div>
-
   <!-- スマホ（ホーム画面追加モード等）印刷フォールバック案内モーダル -->
   <div id="mobilePrintGuideModal" onclick="if(event.target === this) closeModal('mobilePrintGuideModal')" class="hidden fixed inset-0 z-[90] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div onclick="event.stopPropagation()" class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-3.5 animate-scale-up border border-slate-100">
@@ -1831,11 +1890,22 @@
     let selectedCategoriesFilter = new Set();
     let currentRecurringTypeFilter = 'all';
     
-    let currentTrendPeriod = '1m';
-    let analyticsYear = new Date().getFullYear();
-    let analyticsMonth = new Date().getMonth() + 1;
+    // 分析画面：3カード独立期間ステート（初期値：円グラフ＝当月1ヶ月、推移2つ＝直近6ヶ月）
+    const initNow = new Date();
+    let chartPeriods = {
+      pie: { year: initNow.getFullYear(), month: initNow.getMonth() + 1, span: '1m', start: '', end: '' },
+      expenseTrend: { year: initNow.getFullYear(), month: initNow.getMonth() + 1, span: '6m', start: '', end: '' },
+      balanceTrend: { year: initNow.getFullYear(), month: initNow.getMonth() + 1, span: '6m', start: '', end: '' }
+    };
+    let editingChartPeriodTarget = 'pie';
+    let modalTempSpan = '1m';
+    let analyticsCollapsedCards = new Set();
+    let currentExpenseTrendTab = 'total'; // 'total' | 'category'
+    let selectedTrendCategories = new Set(['__TOTAL__', '食費', '日用品', '外食（酒類なし）']);
+    let expenseTrendChartInstance = null;
+    let isPieCardAnimating = false;
+
     let currentTrendGraphMode = 'diff';
-    let trendCustomDateRange = { start: '', end: '' };
     let pieExpenseScope = 'all';
     let pieDimension = 'category'; // 初期表示を最もよく見る「科目別」に設定
     let selectedAnalyticsMember = null; // メンバー別分析時の選択中メンバー名
@@ -1907,6 +1977,7 @@
       setupTrendYearDropdown();
       setupYearMonthDropdownList();
       setupSwipeGesture();
+      setupPieCardSwipeGesture();
       cleanupDuplicateRecurringTransactions();
       syncAllRecurringRules();
       refreshDashboard();
@@ -2030,6 +2101,16 @@
           if (Array.isArray(parsed.fixed)) fixedExpenseCategories = parsed.fixed;
           if (Array.isArray(parsed.variable)) variableExpenseCategories = parsed.variable;
           if (Array.isArray(parsed.income)) incomeCategories = parsed.income;
+        }
+
+        const savedTrendCats = localStorage.getItem('kakeibo_selected_trend_categories');
+        if (savedTrendCats) {
+          try {
+            const arr = JSON.parse(savedTrendCats);
+            if (Array.isArray(arr) && arr.length > 0) {
+              selectedTrendCategories = new Set(arr);
+            }
+          } catch (_) {}
         }
 
         geminiApiKey = localStorage.getItem('kakeibo_gemini_key') || '';
@@ -3212,129 +3293,121 @@
     }
 
     function setupTrendYearDropdown() {
-      const sel = document.getElementById('trendYearSelect');
+      const sel = document.getElementById('modalChartYearSelect');
       if (!sel) return;
       sel.innerHTML = '';
       const currentYear = new Date().getFullYear();
-      for (let y = currentYear; y >= currentYear - 4; y--) {
+      for (let y = currentYear + 1; y >= currentYear - 5; y--) {
         const opt = document.createElement('option');
         opt.value = y;
         opt.textContent = `${y}年`;
-        if (y === analyticsYear) opt.selected = true;
         sel.appendChild(opt);
       }
-      const monthSel = document.getElementById('trendMonthSelect');
-      if (monthSel) monthSel.value = String(analyticsMonth);
     }
 
-    function setAnalyticsTrendYear(year) {
-      if (!year) return;
-      analyticsYear = Number(year);
-      currentTrendPeriod = '1m';
-      updateTrendPeriodButtonsUI();
-      renderAnalyticsCharts();
-    }
-
-    function setAnalyticsTrendMonth(month) {
-      if (!month) return;
-      analyticsMonth = Number(month);
-      currentTrendPeriod = '1m';
-      updateTrendPeriodButtonsUI();
-      renderAnalyticsCharts();
-    }
-
-    function resetAnalyticsToCurrentMonth() {
-      const now = new Date();
-      analyticsYear = now.getFullYear();
-      analyticsMonth = now.getMonth() + 1;
-      currentTrendPeriod = '1m';
-      const sel = document.getElementById('trendYearSelect');
-      if (sel) sel.value = String(analyticsYear);
-      const mSel = document.getElementById('trendMonthSelect');
-      if (mSel) mSel.value = String(analyticsMonth);
-      updateTrendPeriodButtonsUI();
-      renderAnalyticsCharts();
-      showToast(`${analyticsYear}年${analyticsMonth}月 (当月) に戻りました`);
-    }
-
-    function setAnalyticsTrendPeriod(period) {
-      currentTrendPeriod = period;
-      if (period === '1m') {
-        const now = new Date();
-        analyticsYear = now.getFullYear();
-        analyticsMonth = now.getMonth() + 1;
-        const sel = document.getElementById('trendYearSelect');
-        if (sel) sel.value = String(analyticsYear);
-        const mSel = document.getElementById('trendMonthSelect');
-        if (mSel) mSel.value = String(analyticsMonth);
-      }
-      updateTrendPeriodButtonsUI();
-      renderAnalyticsCharts();
-    }
-
-    function shiftAnalyticsMonth(delta) {
-      let d = new Date(analyticsYear, analyticsMonth - 1 + delta, 1);
-      analyticsYear = d.getFullYear();
-      analyticsMonth = d.getMonth() + 1;
-      currentTrendPeriod = '1m';
-      const sel = document.getElementById('trendYearSelect');
-      if (sel) sel.value = String(analyticsYear);
-      const mSel = document.getElementById('trendMonthSelect');
-      if (mSel) mSel.value = String(analyticsMonth);
-      updateTrendPeriodButtonsUI();
-      renderAnalyticsCharts();
-    }
-
-    function setupYearMonthDropdownList() {
-      const container = document.getElementById('yearMonthListContainer');
-      if (!container) return;
-      container.innerHTML = '';
-      const now = new Date();
-      const curY = now.getFullYear();
-      const curM = now.getMonth() + 1;
-
-      for (let i = 0; i < 18; i++) {
-        const d = new Date(curY, curM - 1 - i, 1);
-        const y = d.getFullYear();
-        const m = d.getMonth() + 1;
-        const isCurrent = (i === 0);
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.onclick = () => selectYearMonthDirect(y, m);
-        btn.className = 'w-full text-left px-3 py-1.5 hover:bg-blue-50 rounded-xl flex items-center justify-between text-xs transition';
-        btn.innerHTML = `
-          <span class="font-bold text-slate-700">${y}年${m}月</span>
-          ${isCurrent ? '<span class="text-[9.5px] text-blue-600 font-extrabold bg-blue-50 px-1.5 py-0.2 rounded-full border border-blue-200">当月</span>' : ''}
-        `;
-        container.appendChild(btn);
+    function toggleAnalyticsCardCollapse(cardKey) {
+      const body = document.getElementById(`bodyAnalyticsCard_${cardKey}`);
+      const arrow = document.getElementById(`arrowAnalyticsCard_${cardKey}`);
+      if (!body) return;
+      if (analyticsCollapsedCards.has(cardKey)) {
+        analyticsCollapsedCards.delete(cardKey);
+        body.classList.remove('hidden');
+        if (arrow) arrow.classList.remove('-rotate-90');
+      } else {
+        analyticsCollapsedCards.add(cardKey);
+        body.classList.add('hidden');
+        if (arrow) arrow.classList.add('-rotate-90');
       }
     }
 
-    function toggleYearMonthDropdown() {
-      const ymDd = document.getElementById('yearMonthDropdownMenu');
-      const periodDd = document.getElementById('periodDropdownMenu');
-      if (periodDd) periodDd.classList.add('hidden');
-      if (ymDd) ymDd.classList.toggle('hidden');
+    function openChartPeriodModal(targetKey) {
+      editingChartPeriodTarget = targetKey;
+      const cfg = chartPeriods[targetKey] || chartPeriods.pie;
+      const titleMap = {
+        pie: '支出内訳（円グラフ）の対象期間',
+        expenseTrend: '支出総額・科目別推移の対象期間',
+        balanceTrend: '全体収支バランス推移の対象期間'
+      };
+      const titleEl = document.getElementById('chartPeriodModalTitle');
+      if (titleEl) titleEl.textContent = titleMap[targetKey] || 'グラフの対象期間設定';
+
+      setupTrendYearDropdown();
+      const ySel = document.getElementById('modalChartYearSelect');
+      const mSel = document.getElementById('modalChartMonthSelect');
+      if (ySel) ySel.value = String(cfg.year);
+      if (mSel) mSel.value = String(cfg.month);
+
+      document.getElementById('trendCustomStartDate').value = cfg.start || getTodayString();
+      document.getElementById('trendCustomEndDate').value = cfg.end || getTodayString();
+
+      selectModalChartSpan(cfg.span || '1m');
+      openModal('trendCustomDateModal');
     }
 
-    function selectYearMonthDirect(year, month) {
-      activeYear = year;
-      activeMonth = month;
-      currentFilterMode = 'month';
-      const ymDd = document.getElementById('yearMonthDropdownMenu');
-      if (ymDd) ymDd.classList.add('hidden');
-      refreshDashboard();
-      showToast(`${year}年${month}月の明細を表示`);
+    function selectModalChartSpan(span) {
+      modalTempSpan = span;
+      const spans = ['1m', '3m', '6m', '12m', 'all', 'custom'];
+      spans.forEach(s => {
+        const btn = document.getElementById(`btnModalSpan_${s}`);
+        if (!btn) return;
+        if (s === span) {
+          btn.className = 'py-1.5 rounded-xl border-2 border-blue-500 bg-blue-50 text-blue-700 font-black transition';
+        } else {
+          btn.className = 'py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-bold hover:bg-slate-100 transition';
+        }
+      });
+      const customArea = document.getElementById('modalChartCustomDateArea');
+      if (customArea) {
+        if (span === 'custom') customArea.classList.remove('hidden');
+        else customArea.classList.add('hidden');
+      }
     }
 
-    function setupSwipeGesture() {
-      const card = document.getElementById('swipeCardArea');
+    function applyChartPeriodSettings() {
+      const y = Number(document.getElementById('modalChartYearSelect')?.value) || new Date().getFullYear();
+      const m = Number(document.getElementById('modalChartMonthSelect')?.value) || (new Date().getMonth() + 1);
+      const start = document.getElementById('trendCustomStartDate')?.value || '';
+      const end = document.getElementById('trendCustomEndDate')?.value || '';
+
+      if (modalTempSpan === 'custom') {
+        if (!start || !end || start > end) {
+          showToast('有効な開始日と終了日を指定してください', true);
+          return;
+        }
+      }
+
+      chartPeriods[editingChartPeriodTarget] = {
+        year: y,
+        month: m,
+        span: modalTempSpan,
+        start,
+        end
+      };
+
+      closeModal('trendCustomDateModal');
+      renderAnalyticsCharts();
+      showToast('グラフの対象期間を更新しました');
+    }
+
+    function resetAllAnalyticsCardsToDefault() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = now.getMonth() + 1;
+      chartPeriods.pie = { year: y, month: m, span: '1m', start: '', end: '' };
+      chartPeriods.expenseTrend = { year: y, month: m, span: '6m', start: '', end: '' };
+      chartPeriods.balanceTrend = { year: y, month: m, span: '6m', start: '', end: '' };
+      renderAnalyticsCharts();
+      showToast(`${y}年${m}月基準にリセットしました`);
+    }
+
+    function setupPieCardSwipeGesture() {
+      const card = document.getElementById('pieChartCardArea');
       if (!card) return;
       let startX = 0, startY = 0, diffX = 0;
 
       card.addEventListener('touchstart', (e) => {
-        if (isCardAnimating) return;
+        if (isPieCardAnimating || chartPeriods.pie.span !== '1m') return;
+        if (e.target.closest('button') || e.target.closest('#pieBreakdownListContainer')) return;
         startX = e.touches[0].clientX;
         startY = e.touches[0].clientY;
         diffX = 0;
@@ -3342,26 +3415,147 @@
       }, { passive: true });
 
       card.addEventListener('touchmove', (e) => {
-        if (isCardAnimating) return;
+        if (isPieCardAnimating || chartPeriods.pie.span !== '1m' || startX === 0) return;
         diffX = e.touches[0].clientX - startX;
         const diffY = e.touches[0].clientY - startY;
-        if (Math.abs(diffX) > Math.abs(diffY)) {
-          const clampedX = Math.max(-140, Math.min(140, diffX * 0.85));
+        if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 10) {
+          const clampedX = Math.max(-130, Math.min(130, diffX * 0.8));
           card.style.transform = `translateX(${clampedX}px)`;
-          card.style.opacity = `${Math.max(0.7, 1 - Math.abs(clampedX) / 300)}`;
+          card.style.opacity = `${Math.max(0.75, 1 - Math.abs(clampedX) / 320)}`;
         }
       }, { passive: true });
 
       card.addEventListener('touchend', () => {
-        if (isCardAnimating) return;
+        if (startX === 0) return;
+        startX = 0;
+        if (isPieCardAnimating || chartPeriods.pie.span !== '1m') return;
         const threshold = 55;
-        if (diffX > threshold) triggerCardSlideAnimation(-1);
-        else if (diffX < -threshold) triggerCardSlideAnimation(1);
+        if (diffX > threshold) animatedShiftPieMonth(-1);
+        else if (diffX < -threshold) animatedShiftPieMonth(1);
         else {
-          card.style.transition = 'transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.24s ease-out';
+          card.style.transition = 'transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.22s ease-out';
           card.style.transform = 'translateX(0px)';
           card.style.opacity = '1';
         }
+      });
+    }
+
+    function animatedShiftPieMonth(delta) {
+      if (isPieCardAnimating) return;
+      const card = document.getElementById('pieChartCardArea');
+      const shiftLogic = () => {
+        const d = new Date(chartPeriods.pie.year, chartPeriods.pie.month - 1 + delta, 1);
+        chartPeriods.pie.year = d.getFullYear();
+        chartPeriods.pie.month = d.getMonth() + 1;
+        chartPeriods.pie.span = '1m';
+        updateAnalyticsPeriodBadges();
+        renderPieChart();
+      };
+
+      if (!card) { shiftLogic(); return; }
+      isPieCardAnimating = true;
+      const slideOutX = delta > 0 ? -160 : 160;
+      const slideInFromX = delta > 0 ? 160 : -160;
+
+      card.style.transition = 'transform 0.15s ease-in, opacity 0.15s ease-in';
+      card.style.transform = `translateX(${slideOutX}px)`;
+      card.style.opacity = '0';
+
+      setTimeout(() => {
+        shiftLogic();
+        card.style.transition = 'none';
+        card.style.transform = `translateX(${slideInFromX}px)`;
+        card.style.opacity = '0';
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            card.style.transition = 'transform 0.22s cubic-bezier(0.18, 0.89, 0.32, 1.15), opacity 0.22s ease-out';
+            card.style.transform = 'translateX(0px)';
+            card.style.opacity = '1';
+            setTimeout(() => { isPieCardAnimating = false; }, 240);
+          });
+        });
+      }, 150);
+    }
+
+    function setExpenseTrendTab(tab) {
+      currentExpenseTrendTab = tab;
+      const btnTotal = document.getElementById('btnExpTrendTabTotal');
+      const btnCat = document.getElementById('btnExpTrendTabCategory');
+      const metricsBar = document.getElementById('expenseTrendMetricsBar');
+      const catSelector = document.getElementById('categoryTrendSelectorArea');
+
+      const activeClass = 'py-1 rounded-xl bg-white text-blue-600 shadow-xs transition text-center font-black';
+      const inactiveClass = 'py-1 rounded-xl text-slate-500 hover:text-slate-800 transition text-center font-bold';
+
+      if (btnTotal) btnTotal.className = (tab === 'total' ? activeClass : inactiveClass);
+      if (btnCat) btnCat.className = (tab === 'category' ? activeClass : inactiveClass);
+
+      if (tab === 'total') {
+        if (metricsBar) metricsBar.classList.remove('hidden');
+        if (catSelector) catSelector.classList.add('hidden');
+      } else {
+        if (metricsBar) metricsBar.classList.add('hidden');
+        if (catSelector) catSelector.classList.remove('hidden');
+        renderCategoryTrendChips();
+      }
+      renderExpenseTrendChart();
+    }
+
+    function saveSelectedTrendCategories() {
+      try {
+        localStorage.setItem('kakeibo_selected_trend_categories', JSON.stringify(Array.from(selectedTrendCategories)));
+      } catch (_) {}
+    }
+
+    function toggleTrendCategoryChip(catKey) {
+      if (selectedTrendCategories.has(catKey)) {
+        if (selectedTrendCategories.size <= 1) {
+          showToast('最低1つの項目を選択してください', true);
+          return;
+        }
+        selectedTrendCategories.delete(catKey);
+      } else {
+        selectedTrendCategories.add(catKey);
+      }
+      saveSelectedTrendCategories();
+      renderCategoryTrendChips();
+      renderExpenseTrendChart();
+    }
+
+    function resetSelectedTrendCategories() {
+      selectedTrendCategories = new Set(['__TOTAL__', '食費', '日用品', '外食（酒類なし）']);
+      saveSelectedTrendCategories();
+      renderCategoryTrendChips();
+      renderExpenseTrendChart();
+      showToast('比較科目の選択を初期状態に戻しました');
+    }
+
+    function renderCategoryTrendChips() {
+      const container = document.getElementById('categoryTrendChipsContainer');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const allExpenseCats = ['__TOTAL__', ...variableExpenseCategories, ...fixedExpenseCategories];
+      allExpenseCats.forEach(catKey => {
+        const isTotal = (catKey === '__TOTAL__');
+        const label = isTotal ? '総支出' : catKey;
+        const isSel = selectedTrendCategories.has(catKey);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => toggleTrendCategoryChip(catKey);
+        if (isTotal) {
+          btn.className = isSel
+            ? 'px-2 py-0.5 rounded-full text-[9.5px] font-black bg-rose-600 text-white border border-rose-700 shadow-2xs transition active:scale-95'
+            : 'px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-white text-rose-600 border border-rose-200 hover:bg-rose-50 transition active:scale-95';
+        } else {
+          btn.className = isSel
+            ? 'px-2 py-0.5 rounded-full text-[9.5px] font-black bg-blue-600 text-white border border-blue-700 shadow-2xs transition active:scale-95'
+            : 'px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition active:scale-95';
+        }
+        btn.textContent = label;
+        container.appendChild(btn);
       });
     }
 
@@ -3404,6 +3598,86 @@
       const ymDd = document.getElementById('yearMonthDropdownMenu');
       if (ymDd) ymDd.classList.add('hidden');
       if (menu) menu.classList.toggle('hidden');
+    }
+
+    function toggleYearMonthDropdown() {
+      const ymDd = document.getElementById('yearMonthDropdownMenu');
+      const menu = document.getElementById('periodDropdownMenu');
+      if (menu) menu.classList.add('hidden');
+      if (ymDd) {
+        if (ymDd.classList.contains('hidden')) {
+          setupYearMonthDropdownList();
+          ymDd.classList.remove('hidden');
+        } else {
+          ymDd.classList.add('hidden');
+        }
+      }
+    }
+
+    function setupYearMonthDropdownList() {
+      const container = document.getElementById('yearMonthListContainer');
+      if (!container) return;
+      container.innerHTML = '';
+      const now = new Date();
+      for (let i = -2; i <= 18; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const y = d.getFullYear();
+        const m = d.getMonth() + 1;
+        const isCurrent = (y === activeYear && m === activeMonth && (currentFilterMode === 'month' || currentFilterMode === 'current_month' || currentFilterMode === 'prev_month'));
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full text-left px-2.5 py-1.5 rounded-xl flex items-center justify-between transition ${isCurrent ? 'bg-blue-50 text-blue-700 font-black' : 'hover:bg-slate-50 text-slate-700'}`;
+        btn.onclick = () => {
+          activeYear = y;
+          activeMonth = m;
+          currentFilterMode = 'month';
+          const ymDd = document.getElementById('yearMonthDropdownMenu');
+          if (ymDd) ymDd.classList.add('hidden');
+          refreshDashboard();
+        };
+        btn.innerHTML = `<span>${y}年 ${m}月</span>${isCurrent ? '<span class="text-blue-600 text-[10px]">✓</span>' : ''}`;
+        container.appendChild(btn);
+      }
+    }
+
+    function setupSwipeGesture() {
+      const card = document.getElementById('swipeCardArea');
+      if (!card) return;
+      let startX = 0, startY = 0, diffX = 0;
+
+      card.addEventListener('touchstart', (e) => {
+        if (isCardAnimating) return;
+        if (e.target.closest('button')) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        diffX = 0;
+        card.style.transition = 'none';
+      }, { passive: true });
+
+      card.addEventListener('touchmove', (e) => {
+        if (isCardAnimating || startX === 0) return;
+        diffX = e.touches[0].clientX - startX;
+        const diffY = e.touches[0].clientY - startY;
+        if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 10) {
+          const clampedX = Math.max(-130, Math.min(130, diffX * 0.8));
+          card.style.transform = `translateX(${clampedX}px)`;
+          card.style.opacity = `${Math.max(0.75, 1 - Math.abs(clampedX) / 320)}`;
+        }
+      }, { passive: true });
+
+      card.addEventListener('touchend', () => {
+        if (startX === 0) return;
+        startX = 0;
+        if (isCardAnimating) return;
+        const threshold = 55;
+        if (diffX > threshold) animatedShiftMonth(-1);
+        else if (diffX < -threshold) animatedShiftMonth(1);
+        else {
+          card.style.transition = 'transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.22s ease-out';
+          card.style.transform = 'translateX(0px)';
+          card.style.opacity = '1';
+        }
+      });
     }
 
     function selectPeriodMode(mode) {
@@ -3818,7 +4092,7 @@
       let filtered = listData || getFilteredTransactions();
       const listEl = document.getElementById('transactionList');
       const emptyEl = document.getElementById('emptyListState');
-      const sortOrderVal = document.getElementById('sortOrder') ? document.getElementById('sortOrder').value : 'date_desc';
+      const sortOrderVal = document.getElementById('sortOrder') ? document.getElementById('sortOrder').value : 'date_asc';
 
       if (currentTypeFilter !== 'all') {
         filtered = filtered.filter(t => t.type === currentTypeFilter);
@@ -4720,6 +4994,8 @@
       saveStoredData();
       closeModal('manualModal');
       refreshDashboard();
+      const txListEl = document.getElementById('transactionList');
+      if (txListEl) txListEl.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     // AIの返した科目名をアプリの正式な科目に高精度マッピングする関数
@@ -5101,6 +5377,8 @@
         pendingReceiptQueue = [];
         currentReceiptQueueIndex = 0;
         refreshDashboard();
+        const txListEl = document.getElementById('transactionList');
+        if (txListEl) txListEl.scrollTo({ top: 0, behavior: 'smooth' });
         showToast(`✅ ${count}件のレシートを登録しました！`);
       }
     }
@@ -5274,7 +5552,7 @@
           showToast('全データを表示中');
         }
       }
-      renderPieChart();
+      renderAnalyticsCharts();
     }
 
     function setPieExpenseScope(scope) {
@@ -5312,38 +5590,60 @@
     function renderAnalyticsCharts() {
       updateAnalyticsPeriodBadges();
       renderPieChart();
+      renderExpenseTrendChart();
       renderTrendChart();
     }
 
-    function getAnalyticsPeriodLabelString() {
-      if (currentTrendPeriod === '1m') {
-        return `${analyticsYear}年${analyticsMonth}月`;
-      } else if (currentTrendPeriod === '3m') {
-        return '直近3ヶ月';
-      } else if (currentTrendPeriod === '6m') {
-        return '直近6ヶ月';
-      } else if (currentTrendPeriod === '12m') {
-        return '直近12ヶ月';
-      } else if (currentTrendPeriod === 'all') {
-        return '全期間';
-      } else if (currentTrendPeriod === 'custom' && trendCustomDateRange.start && trendCustomDateRange.end) {
-        return `${trendCustomDateRange.start.slice(5).replace('-', '/')}〜${trendCustomDateRange.end.slice(5).replace('-', '/')}`;
+    function formatChartPeriodBadgeString(cfg) {
+      if (!cfg) return '当月';
+      if (cfg.span === '1m') return `${cfg.year}年${cfg.month}月`;
+      if (cfg.span === '3m') return `${cfg.year}年${cfg.month}月基準 3ヶ月`;
+      if (cfg.span === '6m') return `${cfg.year}年${cfg.month}月基準 6ヶ月`;
+      if (cfg.span === '12m') return `${cfg.year}年${cfg.month}月基準 12ヶ月`;
+      if (cfg.span === 'all') return '全期間';
+      if (cfg.span === 'custom' && cfg.start && cfg.end) {
+        return `${cfg.start.slice(5).replace('-', '/')}〜${cfg.end.slice(5).replace('-', '/')}`;
       }
-      return `${analyticsYear}年${analyticsMonth}月`;
+      return `${cfg.year}年${cfg.month}月`;
+    }
+
+    function getAnalyticsPeriodLabelString() {
+      return formatChartPeriodBadgeString(chartPeriods.pie);
     }
 
     function updateAnalyticsPeriodBadges() {
-      const periodStr = getAnalyticsPeriodLabelString();
       const pieBadge = document.getElementById('pieChartPeriodBadge');
-      const trendBadge = document.getElementById('trendChartPeriodBadge');
+      const expBadge = document.getElementById('expenseTrendPeriodBadge');
+      const balBadge = document.getElementById('balanceTrendPeriodBadge');
+      const swipeHint = document.getElementById('pieMonthSwipeHintBar');
 
-      if (pieBadge) {
-        pieBadge.textContent = periodStr;
+      if (pieBadge) pieBadge.textContent = formatChartPeriodBadgeString(chartPeriods.pie);
+      if (expBadge) expBadge.textContent = formatChartPeriodBadgeString(chartPeriods.expenseTrend);
+      if (balBadge) balBadge.textContent = formatChartPeriodBadgeString(chartPeriods.balanceTrend);
+      if (swipeHint) {
+        if (chartPeriods.pie.span === '1m') swipeHint.classList.remove('hidden');
+        else swipeHint.classList.add('hidden');
       }
-      if (trendBadge) {
-        const modeSuffix = currentTrendPeriod === '1m' ? ' (日別)' : ' (月別)';
-        trendBadge.textContent = periodStr + (currentTrendPeriod === '1m' ? modeSuffix : '');
-      }
+    }
+
+    function filterTransactionsByChartConfig(txList, cfg) {
+      if (!cfg) return txList;
+      return txList.filter(t => {
+        if (!t.date) return false;
+        if (cfg.span === '1m') {
+          const prefix = `${cfg.year}-${String(cfg.month).padStart(2, '0')}`;
+          return t.date.startsWith(prefix);
+        } else if (cfg.span === '3m' || cfg.span === '6m' || cfg.span === '12m') {
+          const monthsCount = cfg.span === '3m' ? 3 : (cfg.span === '6m' ? 6 : 12);
+          const endD = new Date(cfg.year, cfg.month, 0);
+          const startD = new Date(cfg.year, cfg.month - monthsCount, 1);
+          const d = new Date(t.date);
+          return d >= startD && d <= endD;
+        } else if (cfg.span === 'custom' && cfg.start && cfg.end) {
+          return t.date >= cfg.start && t.date <= cfg.end;
+        }
+        return true; // 'all'
+      });
     }
 
     function renderPieChart() {
@@ -5351,52 +5651,9 @@
       const emptyState = document.getElementById('pieEmptyState');
       if (!pieCanvas) return;
 
-      let filtered = transactions.filter(t => t.type === 'expense' && t.date);
-      let filteredAllForPeriod = transactions.filter(t => t.date);
-
-      if (currentTrendPeriod === '1m') {
-        const prefix = `${analyticsYear}-${String(analyticsMonth).padStart(2, '0')}`;
-        filtered = filtered.filter(t => t.date.startsWith(prefix));
-        filteredAllForPeriod = filteredAllForPeriod.filter(t => t.date.startsWith(prefix));
-      } else if (currentTrendPeriod === '3m') {
-        const endD = new Date(analyticsYear, analyticsMonth, 0);
-        const startD = new Date(analyticsYear, analyticsMonth - 3, 1);
-        filtered = filtered.filter(t => {
-          const d = new Date(t.date);
-          return d >= startD && d <= endD;
-        });
-        filteredAllForPeriod = filteredAllForPeriod.filter(t => {
-          const d = new Date(t.date);
-          return d >= startD && d <= endD;
-        });
-      } else if (currentTrendPeriod === '6m') {
-        const endD = new Date(analyticsYear, analyticsMonth, 0);
-        const startD = new Date(analyticsYear, analyticsMonth - 6, 1);
-        filtered = filtered.filter(t => {
-          const d = new Date(t.date);
-          return d >= startD && d <= endD;
-        });
-        filteredAllForPeriod = filteredAllForPeriod.filter(t => {
-          const d = new Date(t.date);
-          return d >= startD && d <= endD;
-        });
-      } else if (currentTrendPeriod === '12m') {
-        const endD = new Date(analyticsYear, analyticsMonth, 0);
-        const startD = new Date(analyticsYear, analyticsMonth - 12, 1);
-        filtered = filtered.filter(t => {
-          const d = new Date(t.date);
-          return d >= startD && d <= endD;
-        });
-        filteredAllForPeriod = filteredAllForPeriod.filter(t => {
-          const d = new Date(t.date);
-          return d >= startD && d <= endD;
-        });
-      } else if (currentTrendPeriod === 'all') {
-        // 全期間は日付フィルタリング不要
-      } else if (currentTrendPeriod === 'custom' && trendCustomDateRange.start && trendCustomDateRange.end) {
-        filtered = filtered.filter(t => t.date >= trendCustomDateRange.start && t.date <= trendCustomDateRange.end);
-        filteredAllForPeriod = filteredAllForPeriod.filter(t => t.date >= trendCustomDateRange.start && t.date <= trendCustomDateRange.end);
-      }
+      const pieCfg = chartPeriods.pie;
+      let filtered = filterTransactionsByChartConfig(transactions.filter(t => t.type === 'expense' && t.date), pieCfg);
+      let filteredAllForPeriod = filterTransactionsByChartConfig(transactions.filter(t => t.date), pieCfg);
 
       // 同一期間の収入総額を算出（法人を除くトグル連動）
       let totalIncomeForPeriod = 0;
@@ -5819,49 +6076,30 @@
       });
     }
 
-    function renderTrendChart() {
-      const trendCanvas = document.getElementById('trendChartCanvas');
-      const emptyState = document.getElementById('trendEmptyState');
-      if (!trendCanvas) return;
-
+    function buildTimeBucketsForChartConfig(cfg) {
       let keys = [];
       let labels = [];
       let isDaily = false;
 
-      if (currentTrendPeriod === '1m') {
+      if (cfg.span === '1m') {
         isDaily = true;
-        const lastDay = new Date(analyticsYear, analyticsMonth, 0).getDate();
+        const lastDay = new Date(cfg.year, cfg.month, 0).getDate();
         for (let d = 1; d <= lastDay; d++) {
-          const mStr = String(analyticsMonth).padStart(2, '0');
+          const mStr = String(cfg.month).padStart(2, '0');
           const dStr = String(d).padStart(2, '0');
-          keys.push(`${analyticsYear}-${mStr}-${dStr}`);
+          keys.push(`${cfg.year}-${mStr}-${dStr}`);
           labels.push(`${d}日`);
         }
-      } else if (currentTrendPeriod === '3m') {
-        for (let i = 2; i >= 0; i--) {
-          const d = new Date(analyticsYear, analyticsMonth - 1 - i, 1);
+      } else if (cfg.span === '3m' || cfg.span === '6m' || cfg.span === '12m') {
+        const count = cfg.span === '3m' ? 3 : (cfg.span === '6m' ? 6 : 12);
+        for (let i = count - 1; i >= 0; i--) {
+          const d = new Date(cfg.year, cfg.month - 1 - i, 1);
           const y = d.getFullYear();
           const m = String(d.getMonth() + 1).padStart(2, '0');
           keys.push(`${y}-${m}`);
           labels.push(`${d.getMonth() + 1}月`);
         }
-      } else if (currentTrendPeriod === '6m') {
-        for (let i = 5; i >= 0; i--) {
-          const d = new Date(analyticsYear, analyticsMonth - 1 - i, 1);
-          const y = d.getFullYear();
-          const m = String(d.getMonth() + 1).padStart(2, '0');
-          keys.push(`${y}-${m}`);
-          labels.push(`${d.getMonth() + 1}月`);
-        }
-      } else if (currentTrendPeriod === '12m') {
-        for (let i = 11; i >= 0; i--) {
-          const d = new Date(analyticsYear, analyticsMonth - 1 - i, 1);
-          const y = d.getFullYear();
-          const m = String(d.getMonth() + 1).padStart(2, '0');
-          keys.push(`${y}-${m}`);
-          labels.push(`${d.getMonth() + 1}月`);
-        }
-      } else if (currentTrendPeriod === 'all') {
+      } else if (cfg.span === 'all') {
         let allDates = transactions.map(t => t.date).filter(Boolean).sort();
         if (allDates.length === 0) allDates = [getTodayString()];
         const first = new Date(allDates[0]);
@@ -5875,9 +6113,9 @@
           labels.push(`${y.toString().slice(2)}/${cur.getMonth() + 1}`);
           cur.setMonth(cur.getMonth() + 1);
         }
-      } else if (currentTrendPeriod === 'custom' && trendCustomDateRange.start && trendCustomDateRange.end) {
-        const s = new Date(trendCustomDateRange.start);
-        const e = new Date(trendCustomDateRange.end);
+      } else if (cfg.span === 'custom' && cfg.start && cfg.end) {
+        const s = new Date(cfg.start);
+        const e = new Date(cfg.end);
         const diffDays = Math.round((e - s) / (1000 * 60 * 60 * 24)) + 1;
         if (diffDays <= 45) {
           isDaily = true;
@@ -5902,6 +6140,274 @@
           }
         }
       }
+      return { keys, labels, isDaily };
+    }
+
+    function shiftDateKeyMinusOneYear(dateKey) {
+      const parts = dateKey.split('-');
+      const prevY = Number(parts[0]) - 1;
+      parts[0] = String(prevY);
+      return parts.join('-');
+    }
+
+    function renderExpenseTrendChart() {
+      const canvas = document.getElementById('expenseTrendChartCanvas');
+      const emptyState = document.getElementById('expenseTrendEmptyState');
+      if (!canvas) return;
+
+      const cfg = chartPeriods.expenseTrend;
+      const { keys, labels, isDaily } = buildTimeBucketsForChartConfig(cfg);
+
+      // 法人を除くトグルに連動した支出リスト抽出
+      const validExpenses = transactions.filter(t => {
+        if (t.type !== 'expense' || !t.date) return false;
+        if (excludeCorporate && (t.category === '法人立替払' || t.member === '法人')) return false;
+        return true;
+      });
+
+      if (expenseTrendChartInstance) {
+        expenseTrendChartInstance.destroy();
+        expenseTrendChartInstance = null;
+      }
+
+      if (currentExpenseTrendTab === 'total') {
+        const curMap = {};
+        const prevMap = {};
+        const prevKeys = keys.map(k => shiftDateKeyMinusOneYear(k));
+        keys.forEach(k => { curMap[k] = 0; });
+        prevKeys.forEach(pk => { prevMap[pk] = 0; });
+
+        validExpenses.forEach(t => {
+          const k = isDaily ? t.date : t.date.slice(0, 7);
+          const amt = Number(t.amount) || 0;
+          if (curMap[k] !== undefined) curMap[k] += amt;
+          if (prevMap[k] !== undefined) prevMap[k] += amt;
+        });
+
+        const curVals = keys.map(k => curMap[k]);
+        const prevVals = prevKeys.map(pk => prevMap[pk]);
+
+        const curTotal = curVals.reduce((a, b) => a + b, 0);
+        const prevTotal = prevVals.reduce((a, b) => a + b, 0);
+        const avgVal = keys.length > 0 ? Math.round(curTotal / keys.length) : 0;
+
+        // 上部指標サマリーバー更新
+        const curTotalEl = document.getElementById('metricCurrentExpTotal');
+        const avgEl = document.getElementById('metricCurrentExpAvg');
+        const prevTotalEl = document.getElementById('metricPrevYearExpTotal');
+        const yoyEl = document.getElementById('metricYoYDiffBadge');
+
+        if (curTotalEl) curTotalEl.textContent = `¥${curTotal.toLocaleString()}`;
+        if (avgEl) avgEl.textContent = `¥${avgVal.toLocaleString()}`;
+        if (prevTotalEl) prevTotalEl.textContent = `¥${prevTotal.toLocaleString()}`;
+        if (yoyEl) {
+          if (prevTotal === 0) {
+            yoyEl.textContent = '前年データなし';
+            yoyEl.className = 'font-mono font-bold text-slate-400 text-[9.5px]';
+          } else {
+            const diff = curTotal - prevTotal;
+            const pct = Math.round((diff / prevTotal) * 100);
+            if (diff > 0) {
+              yoyEl.textContent = `+¥${diff.toLocaleString()} (+${pct}%)`;
+              yoyEl.className = 'font-mono font-black text-rose-600 text-[10px]';
+            } else if (diff < 0) {
+              yoyEl.textContent = `▲¥${Math.abs(diff).toLocaleString()} (${pct}%)`;
+              yoyEl.className = 'font-mono font-black text-emerald-700 text-[10px]';
+            } else {
+              yoyEl.textContent = '±¥0 (0%)';
+              yoyEl.className = 'font-mono font-black text-slate-600 text-[10px]';
+            }
+          }
+        }
+
+        const hasAny = curTotal > 0 || prevTotal > 0;
+        if (!hasAny) {
+          if (emptyState) emptyState.classList.remove('hidden');
+          return;
+        }
+        if (emptyState) emptyState.classList.add('hidden');
+
+        expenseTrendChartInstance = new Chart(canvas.getContext('2d'), {
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                type: 'line',
+                label: '当期支出',
+                data: curVals,
+                borderColor: '#1a73e8',
+                backgroundColor: 'rgba(26, 115, 232, 0.12)',
+                borderWidth: 2.5,
+                pointRadius: 3.5,
+                pointBackgroundColor: '#1a73e8',
+                tension: 0.25,
+                fill: true,
+                order: 1
+              },
+              {
+                type: 'bar',
+                label: '前年同期支出',
+                data: prevVals,
+                backgroundColor: 'rgba(148, 163, 184, 0.38)',
+                borderColor: 'rgba(148, 163, 184, 0.65)',
+                borderWidth: 1,
+                borderRadius: 4,
+                order: 2
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  font: { size: 9 },
+                  callback: (val) => '¥' + Number(val).toLocaleString()
+                },
+                grid: { color: '#F1F5F9' }
+              },
+              x: {
+                ticks: {
+                  font: { size: labels.length > 15 ? 8 : 9 },
+                  maxRotation: 45,
+                  autoSkip: labels.length > 20,
+                  maxTicksLimit: 16
+                },
+                grid: { display: false }
+              }
+            },
+            plugins: {
+              legend: {
+                display: true,
+                position: 'top',
+                labels: { boxWidth: 10, font: { size: 10, weight: 'bold' } }
+              },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => `${ctx.dataset.label}: ¥${(ctx.parsed.y || 0).toLocaleString()}`
+                }
+              }
+            }
+          }
+        });
+      } else {
+        // 科目別推移（複数比較）モード
+        const totalMap = {};
+        const catMaps = {};
+        keys.forEach(k => { totalMap[k] = 0; });
+
+        const selectedList = Array.from(selectedTrendCategories);
+        selectedList.forEach(c => {
+          if (c !== '__TOTAL__') {
+            catMaps[c] = {};
+            keys.forEach(k => { catMaps[c][k] = 0; });
+          }
+        });
+
+        validExpenses.forEach(t => {
+          const k = isDaily ? t.date : t.date.slice(0, 7);
+          if (totalMap[k] === undefined) return;
+          const items = expandTransactionBreakdownItems(t);
+          items.forEach(it => {
+            if (excludeCorporate && (it.category === '法人立替払' || it.member === '法人')) return;
+            const amt = Number(it.amount) || 0;
+            totalMap[k] += amt;
+            if (catMaps[it.category]) {
+              catMaps[it.category][k] += amt;
+            }
+          });
+        });
+
+        const linePalette = ['#1a73e8', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899', '#0EA5E9', '#14B8A6', '#6366F1', '#D97706'];
+        const datasets = [];
+        let colorIdx = 0;
+
+        selectedList.forEach(c => {
+          if (c === '__TOTAL__') {
+            datasets.push({
+              label: '総支出',
+              data: keys.map(k => totalMap[k]),
+              borderColor: '#EF4444',
+              backgroundColor: 'transparent',
+              borderWidth: 2,
+              borderDash: [5, 4],
+              pointRadius: 2.5,
+              tension: 0.2
+            });
+          } else if (catMaps[c]) {
+            const col = linePalette[colorIdx % linePalette.length];
+            colorIdx++;
+            datasets.push({
+              label: c,
+              data: keys.map(k => catMaps[c][k]),
+              borderColor: col,
+              backgroundColor: 'transparent',
+              borderWidth: 2.2,
+              pointRadius: 3,
+              pointBackgroundColor: col,
+              tension: 0.25
+            });
+          }
+        });
+
+        const hasAny = datasets.some(ds => ds.data.some(v => v > 0));
+        if (!hasAny) {
+          if (emptyState) emptyState.classList.remove('hidden');
+          return;
+        }
+        if (emptyState) emptyState.classList.add('hidden');
+
+        expenseTrendChartInstance = new Chart(canvas.getContext('2d'), {
+          type: 'line',
+          data: { labels: labels, datasets: datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  font: { size: 9 },
+                  callback: (val) => '¥' + Number(val).toLocaleString()
+                },
+                grid: { color: '#F1F5F9' }
+              },
+              x: {
+                ticks: {
+                  font: { size: labels.length > 15 ? 8 : 9 },
+                  maxRotation: 45,
+                  autoSkip: labels.length > 20,
+                  maxTicksLimit: 16
+                },
+                grid: { display: false }
+              }
+            },
+            plugins: {
+              legend: {
+                display: true,
+                position: 'top',
+                labels: { boxWidth: 10, font: { size: 9.5, weight: 'bold' } }
+              },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => `${ctx.dataset.label}: ¥${(ctx.parsed.y || 0).toLocaleString()}`
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function renderTrendChart() {
+      const trendCanvas = document.getElementById('trendChartCanvas');
+      const emptyState = document.getElementById('trendEmptyState');
+      if (!trendCanvas) return;
+
+      const cfg = chartPeriods.balanceTrend;
+      const { keys, labels, isDaily } = buildTimeBucketsForChartConfig(cfg);
 
       const mapIncome = {};
       const mapExpense = {};
@@ -5917,6 +6423,7 @@
 
       transactions.forEach(t => {
         if (!t.date) return;
+        if (excludeCorporate && (t.category === '法人立替払' || t.category === '法人立替入金' || t.member === '法人')) return;
         const key = isDaily ? t.date : t.date.slice(0, 7);
         if (mapExpense[key] !== undefined) {
           const amt = Number(t.amount) || 0;
@@ -6612,11 +7119,23 @@
 
       try {
         const currentApiKey = geminiApiKey || localStorage.getItem('kakeibo_gemini_key') || '';
+        const appSettingsPayload = {
+          geminiApiKey: currentApiKey,
+          gasUrl: gasEndpoint,
+          monthlyBudget: monthlyBudget,
+          paymentMethods: paymentMethods,
+          customCategoryOrder: {
+            fixed: fixedExpenseCategories,
+            variable: variableExpenseCategories,
+            income: incomeCategories
+          }
+        };
         const payload = {
           action: "syncAll",
           transactions: transactions,
           recurringRules: recurringRules,
-          geminiApiKey: currentApiKey
+          geminiApiKey: currentApiKey,
+          appSettings: appSettingsPayload
         };
         const resp = await fetch(gasEndpoint, {
           method: 'POST',
@@ -6627,7 +7146,7 @@
         if (res.status === 'success') {
           deletedTxIds = [];
           saveStoredData();
-          showToast(`スプシへ送信完了: 明細${transactions.length}件・定期${recurringRules.length}件を保存`);
+          showToast(`スプシへ送信完了: 明細${transactions.length}件・定期${recurringRules.length}件・設定を保存`);
         } else {
           throw new Error(res.message || '送信に失敗しました');
         }
@@ -6670,18 +7189,48 @@
           }
 
           let keyMsg = '';
-          if (res.geminiApiKey && String(res.geminiApiKey).trim() !== '') {
-            geminiApiKey = String(res.geminiApiKey).trim();
+          const settingsObj = res.appSettings || {};
+          const restoredKey = settingsObj.geminiApiKey || res.geminiApiKey || '';
+          if (String(restoredKey).trim() !== '') {
+            geminiApiKey = String(restoredKey).trim();
             localStorage.setItem('kakeibo_gemini_key', geminiApiKey);
             const keyInput = document.getElementById('geminiApiKey');
             if (keyInput) keyInput.value = geminiApiKey;
             keyMsg = '・APIキー';
           }
 
+          let settingCount = 0;
+          if (settingsObj.gasUrl && String(settingsObj.gasUrl).trim() !== '') {
+            gasEndpoint = String(settingsObj.gasUrl).trim();
+            localStorage.setItem('kakeibo_gas_url', gasEndpoint);
+            const gasInput = document.getElementById('gasUrl');
+            if (gasInput) gasInput.value = gasEndpoint;
+            settingCount++;
+          }
+          if (settingsObj.monthlyBudget && Number(settingsObj.monthlyBudget) > 0) {
+            monthlyBudget = Number(settingsObj.monthlyBudget);
+            settingCount++;
+          }
+          if (Array.isArray(settingsObj.paymentMethods) && settingsObj.paymentMethods.length > 0) {
+            paymentMethods = settingsObj.paymentMethods;
+            populatePaymentMethodDropdowns();
+            settingCount++;
+          }
+          if (settingsObj.customCategoryOrder && typeof settingsObj.customCategoryOrder === 'object') {
+            const ord = settingsObj.customCategoryOrder;
+            if (Array.isArray(ord.fixed) && ord.fixed.length > 0) fixedExpenseCategories = ord.fixed;
+            if (Array.isArray(ord.variable) && ord.variable.length > 0) variableExpenseCategories = ord.variable;
+            if (Array.isArray(ord.income) && ord.income.length > 0) incomeCategories = ord.income;
+            renderCategoryDropdownList();
+            setupCategoryFilterDropdown();
+            settingCount++;
+          }
+          const settingsMsg = (keyMsg || settingCount > 0) ? '・アプリ設定' : '';
+
           saveStoredData();
           renderRecurringList();
           refreshDashboard();
-          showToast(`スプシから読込完了: 明細${transactions.length}件${recMsg}${keyMsg}を同期`);
+          showToast(`スプシから読込完了: 明細${transactions.length}件${recMsg}${settingsMsg}を同期`);
         } else {
           throw new Error('読み込みに失敗しました');
         }
@@ -6793,16 +7342,13 @@
       if (viewName === 'home') {
         refreshDashboard();
       } else if (viewName === 'analytics') {
-        // ホーム画面で選択されている年月を分析画面にも同期
+        // ホーム画面で単月選択されている場合は円グラフの基準月にも同期
         if (currentFilterMode === 'month' || currentFilterMode === 'current_month' || currentFilterMode === 'prev_month') {
-          analyticsYear = activeYear;
-          analyticsMonth = activeMonth;
-          const ySel = document.getElementById('trendYearSelect');
-          const mSel = document.getElementById('trendMonthSelect');
-          if (ySel) ySel.value = String(analyticsYear);
-          if (mSel) mSel.value = String(analyticsMonth);
+          chartPeriods.pie.year = activeYear;
+          chartPeriods.pie.month = activeMonth;
+          chartPeriods.pie.span = '1m';
         }
-        updateTrendPeriodButtonsUI();
+        renderCategoryTrendChips();
         setTimeout(() => { renderAnalyticsCharts(); }, 60);
       } else if (viewName === 'recurring') {
         renderRecurringList();
@@ -7066,27 +7612,8 @@
     }
 
     function getAnalyticsFilteredExpensesWithoutCorpExclude() {
-      let filtered = transactions.filter(t => t.type === 'expense' && t.date);
-
-      if (currentTrendPeriod === '1m') {
-        const prefix = `${analyticsYear}-${String(analyticsMonth).padStart(2, '0')}`;
-        filtered = filtered.filter(t => t.date.startsWith(prefix));
-      } else if (currentTrendPeriod === '3m') {
-        const endD = new Date(analyticsYear, analyticsMonth, 0);
-        const startD = new Date(analyticsYear, analyticsMonth - 3, 1);
-        filtered = filtered.filter(t => { const d = new Date(t.date); return d >= startD && d <= endD; });
-      } else if (currentTrendPeriod === '6m') {
-        const endD = new Date(analyticsYear, analyticsMonth, 0);
-        const startD = new Date(analyticsYear, analyticsMonth - 6, 1);
-        filtered = filtered.filter(t => { const d = new Date(t.date); return d >= startD && d <= endD; });
-      } else if (currentTrendPeriod === '12m') {
-        const endD = new Date(analyticsYear, analyticsMonth, 0);
-        const startD = new Date(analyticsYear, analyticsMonth - 12, 1);
-        filtered = filtered.filter(t => { const d = new Date(t.date); return d >= startD && d <= endD; });
-      } else if (currentTrendPeriod === 'custom' && trendCustomDateRange.start && trendCustomDateRange.end) {
-        filtered = filtered.filter(t => t.date >= trendCustomDateRange.start && t.date <= trendCustomDateRange.end);
-      }
-      return filtered;
+      const filtered = transactions.filter(t => t.type === 'expense' && t.date);
+      return filterTransactionsByChartConfig(filtered, chartPeriods.pie);
     }
 
     function buildOffscreenDoughnutDataUrl(dimension, expenseList, excludeFamily = false) {
@@ -7210,15 +7737,19 @@
       // 「法人を除く」を適用せず全データ対象で3軸の円グラフ＋メンバー別（家族全体を除く）を生成
       // 「法人を除く」を適用せず全データ対象で3軸の円グラフ＋メンバー別（家族全体を除く）を生成（内訳抽出も自動分解）
       const expenseList = getAnalyticsFilteredExpensesWithoutCorpExclude();
-
       const catChart = buildOffscreenDoughnutDataUrl('category', expenseList, false);
       const payChart = buildOffscreenDoughnutDataUrl('payment', expenseList, false);
       const memChart = buildOffscreenDoughnutDataUrl('member', expenseList, false);
       const memPersonalOnlyChart = buildOffscreenDoughnutDataUrl('member', expenseList, true);
 
-      // 5つ目：現在の収支推移グラフのCanvasを画像化
+      // 5つ目＆6つ目：支出総額推移グラフ ＆ 全体収支バランス推移グラフのCanvasを画像化
+      const expTrendCanvas = document.getElementById('expenseTrendChartCanvas');
+      const expTrendDataUrl = expTrendCanvas ? expTrendCanvas.toDataURL('image/png') : '';
+      const expPeriodLabel = formatChartPeriodBadgeString(chartPeriods.expenseTrend);
+
       const trendCanvas = document.getElementById('trendChartCanvas');
       const trendDataUrl = trendCanvas ? trendCanvas.toDataURL('image/png') : '';
+      const balPeriodLabel = formatChartPeriodBadgeString(chartPeriods.balanceTrend);
       const modeMap = { diff: '純収支 (差額)', both: '収入と支出', fixed_variable: '固定費/変動費' };
       const trendModeLabel = modeMap[currentTrendGraphMode] || '純収支';
 
@@ -7318,35 +7849,50 @@
 
       container.innerHTML = `
         <div class="text-slate-900">
-          <!-- ==================== 1ページ目：5グラフ一覧 ==================== -->
-          <div class="space-y-2.5">
-            <div class="flex items-end justify-between border-b-2 border-slate-800 pb-1.5">
+          <!-- ==================== 1ページ目：6グラフ一覧 ==================== -->
+          <div class="space-y-2">
+            <div class="flex items-end justify-between border-b-2 border-slate-800 pb-1">
               <div>
-                <h1 class="text-base font-black tracking-tight text-slate-900">スマート家計簿 家計分析レポート（1/2：5グラフ一覧）</h1>
-                <p class="text-[10.5px] font-bold text-blue-700 mt-0.5">対象期間: ${escapeHtml(periodLabel)}（全データ集計・家族全体・法人含む）</p>
+                <h1 class="text-base font-black tracking-tight text-slate-900">スマート家計簿 家計分析レポート（1/2：グラフ一覧）</h1>
+                <p class="text-[10px] font-bold text-blue-700 mt-0.5">円グラフ期間: ${escapeHtml(periodLabel)} ／ 推移グラフ期間: ${escapeHtml(expPeriodLabel)}</p>
               </div>
               <div class="text-right text-[9px] text-slate-500 font-mono">
                 出力日時: ${escapeHtml(nowStr)}
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2.5">
+            <div class="grid grid-cols-2 gap-2">
               ${buildChartCardHtml('① 科目別 支出内訳', catChart)}
               ${buildChartCardHtml('② 支払別 支出内訳', payChart)}
               ${buildChartCardHtml('③ メンバー別 支出内訳（家族全体含む）', memChart)}
               ${buildChartCardHtml('④ メンバー別 支出内訳（家族全体を除く）', memPersonalOnlyChart)}
             </div>
 
-            <div class="border border-slate-300 rounded-xl p-2 bg-white flex flex-col justify-between h-[195px]">
-              <div class="flex items-center justify-between border-b border-slate-200 pb-0.5">
-                <span class="text-[11px] font-extrabold text-slate-800">⑤ 収支推移グラフ</span>
-                <span class="text-[9px] font-bold text-blue-700">${escapeHtml(trendModeLabel)}（${escapeHtml(periodLabel)}・${currentTrendPeriod === '1m' ? '日別推移' : '月別推移'}）</span>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="border border-slate-300 rounded-xl p-2 bg-white flex flex-col justify-between h-[180px]">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-0.5">
+                  <span class="text-[10.5px] font-extrabold text-slate-800">⑤ 支出総額・科目別推移</span>
+                  <span class="text-[8.5px] font-bold text-blue-700">${escapeHtml(expPeriodLabel)}</span>
+                </div>
+                <div class="flex-1 flex items-center justify-center overflow-hidden py-0.5">
+                  ${expTrendDataUrl
+                    ? `<img src="${expTrendDataUrl}" class="max-h-[145px] w-full object-contain" />`
+                    : `<span class="text-xs text-slate-400">推移データがありません</span>`
+                  }
+                </div>
               </div>
-              <div class="flex-1 flex items-center justify-center overflow-hidden py-0.5">
-                ${trendDataUrl
-                  ? `<img src="${trendDataUrl}" class="max-h-[155px] w-full object-contain" />`
-                  : `<span class="text-xs text-slate-400">推移データがありません</span>`
-                }
+
+              <div class="border border-slate-300 rounded-xl p-2 bg-white flex flex-col justify-between h-[180px]">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-0.5">
+                  <span class="text-[10.5px] font-extrabold text-slate-800">⑥ 全体収支バランス推移</span>
+                  <span class="text-[8.5px] font-bold text-blue-700">${escapeHtml(trendModeLabel)}（${escapeHtml(balPeriodLabel)}）</span>
+                </div>
+                <div class="flex-1 flex items-center justify-center overflow-hidden py-0.5">
+                  ${trendDataUrl
+                    ? `<img src="${trendDataUrl}" class="max-h-[145px] w-full object-contain" />`
+                    : `<span class="text-xs text-slate-400">推移データがありません</span>`
+                  }
+                </div>
               </div>
             </div>
           </div>
