@@ -7806,6 +7806,26 @@
       // 一時展開したカードを元の折りたたみ状態へ戻す
       tempExpandedBodies.forEach(el => el.classList.add('hidden'));
 
+      // 2ページ目：メンバー別 支出科目内訳データの集計
+      const memberBreakdownMap = {};
+      let grandTotalExpense = 0;
+      expenseList.forEach(t => {
+        const items = expandTransactionBreakdownItems(t);
+        items.forEach(it => {
+          const mName = it.member || '家族全体';
+          const cName = it.category || 'その他';
+          const amt = Number(it.amount) || 0;
+          if (amt <= 0) return;
+          if (!memberBreakdownMap[mName]) {
+            memberBreakdownMap[mName] = { total: 0, cats: {} };
+          }
+          memberBreakdownMap[mName].total += amt;
+          memberBreakdownMap[mName].cats[cName] = (memberBreakdownMap[mName].cats[cName] || 0) + amt;
+          grandTotalExpense += amt;
+        });
+      });
+      const sortedMembers = Object.entries(memberBreakdownMap).sort((a, b) => b[1].total - a[1].total);
+
       const memberCardsHtml = sortedMembers.length === 0
         ? `<div class="col-span-2 border border-slate-300 rounded-xl p-6 text-center text-xs text-slate-400">この期間の支出データはありません</div>`
         : sortedMembers.map(([mName, mData]) => {
