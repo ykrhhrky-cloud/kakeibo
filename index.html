@@ -198,7 +198,7 @@
         <div class="min-w-0">
           <div class="flex items-center space-x-1.5 whitespace-nowrap">
             <h1 class="text-sm font-extrabold tracking-tight text-slate-800 leading-none whitespace-nowrap">スマート家計簿</h1>
-            <span class="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[8.5px] border border-emerald-200/80 shadow-2xs whitespace-nowrap">v2.01</span>
+            <span class="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[8.5px] border border-emerald-200/80 shadow-2xs whitespace-nowrap">v2.02</span>
           </div>
           <span id="headerPeriodSub" class="text-[10px] font-bold text-blue-600 block mt-0.5 leading-none">当月</span>
         </div>
@@ -540,6 +540,9 @@
 
                   <button type="button" id="btnExcludeFamilyAll" onclick="toggleExcludeFamilyAll()" class="hidden px-2 py-1 rounded-xl text-[9px] font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 active:scale-95 transition">
                     家族全体を除く
+                  </button>
+                  <button type="button" id="btnExcludeCorporatePie" onclick="toggleExcludeCorporate()" class="hidden px-2 py-1 rounded-xl text-[9px] font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 active:scale-95 transition">
+                    法人を除く
                   </button>
                 </div>
               </div>
@@ -1629,7 +1632,7 @@
       '法人立替払', 'お小遣い'
     ];
     const defaultVariableExpenseCategories = [
-      '食費', '日用品', '備品・消耗品', '外食（酒類なし）', '外食（酒類あり）',
+      '食費', '日用品', '備品・消耗品', '外食（昼食）', '外食（酒類なし）', '外食（酒類あり）',
       '交通費', '医療費', '衣服', '美容', '贈答・交際費', '趣味・娯楽', '旅行費', 
       '住宅設備費', '学費関連', '家族関連諸費用', '一時金', 'お小遣い(臨時)', '個人立替貸付', 'その他雑費', 'その他'
     ];
@@ -1786,6 +1789,9 @@
           break;
         case '備品・消耗品':
           inner = '<polygon points="6 8.5 12 5.5 18 8.5 12 11.5 6 8.5"/><polyline points="6 8.5 6 15.5 12 18.5 18 15.5 18 8.5"/><line x1="12" y1="11.5" x2="12" y2="18.5"/>';
+          break;
+        case '外食（昼食）':
+          inner = '<circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="2.2"/><path d="M5.5 7.5V16.5"/><path d="M18.5 7.5V16.5"/>';
           break;
         case '外食（酒類なし）':
           inner = '<circle cx="12" cy="12" r="5.5"/><path d="M5.5 7.5V10.5M4.5 7.5V9.5H6.5V7.5M5.5 10.5V16.5"/><path d="M18.5 7.5C18.5 7.5 17.5 9 17.5 11V16.5H18.5V7.5Z"/>';
@@ -2099,7 +2105,14 @@
         if (orderData) {
           const parsed = JSON.parse(orderData);
           if (Array.isArray(parsed.fixed)) fixedExpenseCategories = parsed.fixed;
-          if (Array.isArray(parsed.variable)) variableExpenseCategories = parsed.variable;
+          if (Array.isArray(parsed.variable)) {
+            variableExpenseCategories = parsed.variable;
+            if (!variableExpenseCategories.includes('外食（昼食）')) {
+              const idx = variableExpenseCategories.indexOf('外食（酒類なし）');
+              if (idx !== -1) variableExpenseCategories.splice(idx, 0, '外食（昼食）');
+              else variableExpenseCategories.push('外食（昼食）');
+            }
+          }
           if (Array.isArray(parsed.income)) incomeCategories = parsed.income;
         }
 
@@ -4478,6 +4491,7 @@
       const btnExpense = document.getElementById('btnManualTypeExpense');
       const btnIncome = document.getElementById('btnManualTypeIncome');
       const titleGroup = document.getElementById('manualTitleGroup');
+      const titleInput = document.getElementById('manualTitle');
       const memberGroup = document.getElementById('manualMemberGroup');
       const splitsGroup = document.getElementById('manualSplitsGroup');
       const payLabel = document.getElementById('manualPayMethodLabel');
@@ -4486,18 +4500,21 @@
         btnExpense.className = 'py-2 rounded-xl bg-white text-rose-600 shadow-xs transition';
         btnIncome.className = 'py-2 rounded-xl text-slate-600 transition';
         if (titleGroup) titleGroup.classList.remove('hidden');
+        if (titleInput) titleInput.placeholder = '例: スーパー、電気代、ランチ';
         if (memberGroup) memberGroup.classList.remove('hidden');
         if (splitsGroup) splitsGroup.classList.remove('hidden');
         if (payLabel) payLabel.textContent = '支払い方法';
       } else {
         btnIncome.className = 'py-2 rounded-xl bg-white text-emerald-600 shadow-xs transition';
         btnExpense.className = 'py-2 rounded-xl text-slate-600 transition';
-        if (titleGroup) titleGroup.classList.add('hidden');
+        if (titleGroup) titleGroup.classList.remove('hidden');
+        if (titleInput) titleInput.placeholder = '例: 給与、〇〇様 返済、臨時収入';
         if (memberGroup) memberGroup.classList.add('hidden');
         if (splitsGroup) splitsGroup.classList.add('hidden');
         if (payLabel) payLabel.textContent = '入金方法';
       }
       renderCategoryDropdownList();
+      updateTitleSuggestions();
       updateSplitsSummaryUI('manual');
     }
 
@@ -4915,7 +4932,7 @@
 
       const freqMap = {};
       transactions.forEach(t => {
-        if (t.type === 'expense' && t.title && t.title !== '生活費支出') {
+        if (t.type === 'expense' && t.title && t.title !== '生活費支出' && getCategoryGroup(t.category) !== 'fixed') {
           if (!hiddenTitleSuggestions.includes(t.title)) {
             freqMap[t.title] = (freqMap[t.title] || 0) + 1;
           }
@@ -5016,7 +5033,8 @@
       if (cat.includes('一時金') || cat.includes('ボーナス') || cat.includes('祝金')) return '一時金';
 
       if (cat.includes('食') || cat.includes('フード') || cat.includes('スーパー') || cat.includes('食品') || cat.includes('パン') || cat.includes('青果') || cat.includes('精肉') || cat.includes('鮮魚')) return '食費';
-      if (cat.includes('外食') || cat.includes('レストラン') || cat.includes('カフェ') || cat.includes('ランチ') || cat.includes('ディナー') || cat.includes('マック') || cat.includes('居酒屋') || cat.includes('酒')) {
+      if (cat.includes('昼食') || cat.includes('ランチ')) return '外食（昼食）';
+      if (cat.includes('外食') || cat.includes('レストラン') || cat.includes('カフェ') || cat.includes('ディナー') || cat.includes('マック') || cat.includes('居酒屋') || cat.includes('酒')) {
         if (cat.includes('酒') || cat.includes('ビール') || cat.includes('飲み')) return '外食（酒類あり）';
         return '外食（酒類なし）';
       }
@@ -5399,7 +5417,7 @@
       const promptText = `あなたは日本の家計簿レシート解析アシスタントです。画像から情報を抽出し、指定のJSON形式のみで返答してください。Markdownのバッククォートは含めないでください。
 
 科目ルール:
-- 食費/日用品/備品・消耗品/外食（酒類なし）/外食（酒類あり）/交通費/医療費/衣服/美容/贈答・交際費/趣味・娯楽/旅行費/住宅設備費/学費関連/家族関連諸費用/水道光熱費/住宅ローン/その他ローン/通信費/サブスク/保険・積立/仕送り/税金/その他雑費/その他
+- 食費/日用品/備品・消耗品/外食（昼食）/外食（酒類なし）/外食（酒類あり）/交通費/医療費/衣服/美容/贈答・交際費/趣味・娯楽/旅行費/住宅設備費/学費関連/家族関連諸費用/水道光熱費/住宅ローン/その他ローン/通信費/サブスク/保険・積立/仕送り/税金/その他雑費/その他
 支払い方法候補: ${currentPayOptions || '現金/クレジットカード/楽天ペイ/PayPay'}/不明
 
 返却JSON構造:
@@ -5479,6 +5497,7 @@
       const btnPay = document.getElementById('btnPieDimPay');
       const scopeArea = document.getElementById('pieScopeToggleArea');
       const btnFam = document.getElementById('btnExcludeFamilyAll');
+      const btnCorpPie = document.getElementById('btnExcludeCorporatePie');
       const title = document.getElementById('pieChartTitleDisplay');
 
       const activeClass = 'px-2 py-0.5 rounded-lg bg-white text-blue-600 shadow-2xs transition';
@@ -5491,6 +5510,7 @@
       if (dim === 'member') {
         if (scopeArea) scopeArea.classList.add('hidden');
         if (btnFam) btnFam.classList.remove('hidden');
+        if (btnCorpPie) btnCorpPie.classList.remove('hidden');
         if (title) title.textContent = 'メンバー別 支出内訳';
         // メンバー別へ切り替えた時は、内訳リストがすぐ見えるように自動展開
         if (!isRankingExpanded) {
@@ -5504,10 +5524,12 @@
       } else if (dim === 'category') {
         if (scopeArea) scopeArea.classList.remove('hidden');
         if (btnFam) btnFam.classList.add('hidden');
+        if (btnCorpPie) btnCorpPie.classList.add('hidden');
         if (title) title.textContent = '科目別 支出内訳';
       } else if (dim === 'payment') {
         if (scopeArea) scopeArea.classList.add('hidden');
         if (btnFam) btnFam.classList.add('hidden');
+        if (btnCorpPie) btnCorpPie.classList.add('hidden');
         if (title) title.textContent = '支払別 支出内訳'; // 文字長を統一してボタン位置ズレを完全解消
       }
       renderPieChart();
@@ -5543,15 +5565,22 @@
     function toggleExcludeCorporate() {
       excludeCorporate = !excludeCorporate;
       const btn = document.getElementById('btnExcludeCorporate');
+      const btnPie = document.getElementById('btnExcludeCorporatePie');
       if (btn) {
         if (excludeCorporate) {
           btn.className = 'px-2.5 py-1 rounded-xl text-[9.5px] font-black border border-slate-700 bg-slate-800 text-white shadow-xs active:scale-95 transition flex-shrink-0';
-          showToast('法人立替を除外して表示中');
         } else {
           btn.className = 'px-2.5 py-1 rounded-xl text-[9.5px] font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 active:scale-95 transition flex-shrink-0';
-          showToast('全データを表示中');
         }
       }
+      if (btnPie) {
+        if (excludeCorporate) {
+          btnPie.className = 'px-2 py-1 rounded-xl text-[9px] font-black border border-slate-700 bg-slate-800 text-white shadow-xs active:scale-95 transition';
+        } else {
+          btnPie.className = 'px-2 py-1 rounded-xl text-[9px] font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 active:scale-95 transition';
+        }
+      }
+      showToast(excludeCorporate ? '法人立替を除外して表示中' : '全データを表示中');
       renderAnalyticsCharts();
     }
 
@@ -7731,10 +7760,31 @@
       const container = document.getElementById('printReportContainer');
       if (!container) return;
 
+      // 印刷用グラフ画像を生成する前に、折りたたまれている分析カードを一時展開して確実に描画する
+      const tempExpandedBodies = [];
+      ['expenseTrend', 'balanceTrend'].forEach(key => {
+        const bodyEl = document.getElementById(`bodyAnalyticsCard_${key}`);
+        if (bodyEl && bodyEl.classList.contains('hidden')) {
+          bodyEl.classList.remove('hidden');
+          tempExpandedBodies.push(bodyEl);
+        }
+      });
+      if (expenseTrendChartInstance) {
+        expenseTrendChartInstance.resize();
+        expenseTrendChartInstance.update('none');
+      } else {
+        renderExpenseTrendChart();
+      }
+      if (trendChartInstance) {
+        trendChartInstance.resize();
+        trendChartInstance.update('none');
+      } else {
+        renderTrendChart();
+      }
+
       const periodLabel = getAnalyticsPeriodLabelString();
       const nowStr = new Date().toLocaleString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 
-      // 「法人を除く」を適用せず全データ対象で3軸の円グラフ＋メンバー別（家族全体を除く）を生成
       // 「法人を除く」を適用せず全データ対象で3軸の円グラフ＋メンバー別（家族全体を除く）を生成（内訳抽出も自動分解）
       const expenseList = getAnalyticsFilteredExpensesWithoutCorpExclude();
       const catChart = buildOffscreenDoughnutDataUrl('category', expenseList, false);
@@ -7753,29 +7803,8 @@
       const modeMap = { diff: '純収支 (差額)', both: '収入と支出', fixed_variable: '固定費/変動費' };
       const trendModeLabel = modeMap[currentTrendGraphMode] || '純収支';
 
-      // 6つ目（2ページ目）：メンバー別 支出総額＆科目別内訳リスト（家族全体・法人含む全メンバー・個別抽出合算）
-      let allExpandedItems = [];
-      expenseList.forEach(t => {
-        allExpandedItems = allExpandedItems.concat(expandTransactionBreakdownItems(t));
-      });
-
-      const memberAggMap = {};
-      let grandTotalExpense = 0;
-      allExpandedItems.forEach(it => {
-        const mName = it.member || '家族全体';
-        const cName = it.category || 'その他';
-        const amt = Number(it.amount) || 0;
-        if (amt <= 0) return;
-
-        if (!memberAggMap[mName]) {
-          memberAggMap[mName] = { total: 0, cats: {} };
-        }
-        memberAggMap[mName].total += amt;
-        memberAggMap[mName].cats[cName] = (memberAggMap[mName].cats[cName] || 0) + amt;
-        grandTotalExpense += amt;
-      });
-
-      const sortedMembers = Object.entries(memberAggMap).sort((a, b) => b[1].total - a[1].total);
+      // 一時展開したカードを元の折りたたみ状態へ戻す
+      tempExpandedBodies.forEach(el => el.classList.add('hidden'));
 
       const memberCardsHtml = sortedMembers.length === 0
         ? `<div class="col-span-2 border border-slate-300 rounded-xl p-6 text-center text-xs text-slate-400">この期間の支出データはありません</div>`
