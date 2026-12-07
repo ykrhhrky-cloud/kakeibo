@@ -7659,7 +7659,7 @@
           items = items.concat(expandTransactionBreakdownItems(t));
         });
         if (dimension === 'member' && excludeFamily) {
-          items = items.filter(it => it.member && it.member !== '家族全体' && membersList.includes(it.member));
+          items = items.filter(it => it.member && it.member !== '家族全体' && it.member !== '法人' && membersList.includes(it.member));
         }
         items.forEach(it => {
           const key = dimension === 'member'
@@ -7913,8 +7913,8 @@
             <div class="grid grid-cols-2 gap-2">
               ${buildChartCardHtml('① 科目別 支出内訳', catChart)}
               ${buildChartCardHtml('② 支払別 支出内訳', payChart)}
-              ${buildChartCardHtml('③ メンバー別 支出内訳（家族全体含む）', memChart)}
-              ${buildChartCardHtml('④ メンバー別 支出内訳（家族全体を除く）', memPersonalOnlyChart)}
+              ${buildChartCardHtml('③ メンバー別 支出内訳（家族全体・法人含む）', memChart)}
+              ${buildChartCardHtml('④ メンバー別 支出内訳（家族内個人比率）', memPersonalOnlyChart)}
             </div>
 
             <div class="grid grid-cols-2 gap-2">
