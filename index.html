@@ -198,7 +198,7 @@
         <div class="min-w-0">
           <div class="flex items-center space-x-1.5 whitespace-nowrap">
             <h1 class="text-sm font-extrabold tracking-tight text-slate-800 leading-none whitespace-nowrap">スマート家計簿</h1>
-            <span class="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[8.5px] border border-emerald-200/80 shadow-2xs whitespace-nowrap">v2.02</span>
+            <span class="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[8.5px] border border-emerald-200/80 shadow-2xs whitespace-nowrap">v2.05</span>
           </div>
           <span id="headerPeriodSub" class="text-[10px] font-bold text-blue-600 block mt-0.5 leading-none">当月</span>
         </div>
@@ -1067,168 +1067,14 @@
             <span id="manualSplitsBaseRemaining" class="font-mono font-black text-blue-700 flex-shrink-0">¥0</span>
           </div>
         </div>
-      </div>
 
-      <!-- 下部ボタン（常時固定） -->
-      <div class="flex space-x-2 pt-2 border-t border-slate-100 flex-shrink-0">
-        <button type="button" onclick="closeModal('manualModal')" class="flex-1 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 active:scale-95 transition text-center cursor-pointer">キャンセル</button>
-        <button type="button" onclick="saveManualTransaction()" id="btnSaveManual" class="flex-1 py-2 rounded-xl bg-blue-600 text-xs font-bold text-white hover:bg-blue-700 active:scale-95 transition shadow-sm text-center cursor-pointer">登録する</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 明細詳細モーダル -->
-  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4 animate-scale-up">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-        <div class="flex items-center space-x-2">
-          <span id="detailTypeBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold">支出</span>
-          <span id="detailGroupBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">変動費</span>
-        </div>
-        <button onclick="closeModal('detailModal')" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
-      </div>
-
-      <div class="text-center py-1">
-        <span class="text-xs text-slate-400 font-semibold">金額</span>
-        <div id="detailAmount" class="text-3xl font-black font-mono text-slate-900 mt-0.5">¥0</div>
-      </div>
-
-      <div class="bg-slate-50 rounded-2xl p-3.5 space-y-2 text-xs">
-        <div class="flex justify-between items-center py-1 border-b border-slate-200/60">
-          <span class="text-slate-400 font-semibold">日付</span>
-          <span id="detailDate" class="font-bold text-slate-700">2026/10/25</span>
-        </div>
-        <div class="flex justify-between items-center py-1 border-b border-slate-200/60" id="detailMemberRow">
-          <span class="text-slate-400 font-semibold">対象者</span>
-          <span id="detailMember" class="font-bold text-slate-700">家族全体</span>
-        </div>
-        <div class="flex justify-between items-center py-1 border-b border-slate-200/60">
-          <span class="text-slate-400 font-semibold">科目</span>
-          <span id="detailCategory" class="font-bold text-slate-700">食費</span>
-        </div>
-        <div class="flex justify-between items-center py-1 border-b border-slate-200/60">
-          <span class="text-slate-400 font-semibold" id="detailPayLabel">支払い方法</span>
-          <span id="detailPaymentMethod" class="font-bold text-slate-700">現金</span>
-        </div>
-        <div class="flex justify-between items-start py-1 border-b border-slate-200/60">
-          <span class="text-slate-400 font-semibold">内容 / 店舗名</span>
-          <span id="detailTitle" class="font-bold text-slate-700 text-right max-w-[180px] break-words">未分類</span>
-        </div>
-        <div class="flex justify-between items-start py-1">
-          <span class="text-slate-400 font-semibold">メモ</span>
-          <span id="detailMemo" class="text-slate-600 text-right max-w-[180px] break-words">なし</span>
-        </div>
-        <div id="detailSplitsSection" class="hidden pt-2 border-t border-slate-200/80 space-y-1">
-          <span class="text-[10px] font-extrabold text-blue-700 block">内訳（ベース残額 ＆ 個別抽出）</span>
-          <div id="detailSplitsList" class="space-y-1"></div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-2 pt-1">
-        <button id="btnEditDetail" class="py-2.5 rounded-2xl bg-blue-50 text-blue-600 font-bold text-xs hover:bg-blue-100 active:scale-95 transition border border-blue-200/60 flex items-center justify-center space-x-1">
-          <span>編集する</span>
-        </button>
-        <button id="btnDeleteDetail" class="py-2.5 rounded-2xl bg-rose-50 text-rose-600 font-bold text-xs hover:bg-rose-100 active:scale-95 transition border border-rose-200/60 flex items-center justify-center space-x-1">
-          <span>削除する</span>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 定期登録・編集モーダル（スマホ横はみ出し完全防止 ＆ カレンダーアイコンピッカーUI） -->
-  <div id="recurringModal" onclick="if(event.target === this) closeModal('recurringModal')" style="touch-action: none; overscroll-behavior: contain;" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-3 select-none overflow-hidden">
-    <div onclick="event.stopPropagation()" class="bg-white w-full max-w-sm rounded-3xl p-3.5 sm:p-4 shadow-2xl flex flex-col animate-scale-up overflow-hidden relative">
-      <!-- ヘッダー -->
-      <div class="flex items-center justify-between border-b border-slate-100 pb-2 flex-shrink-0">
-        <h3 class="text-sm font-extrabold text-slate-800" id="recurringModalTitle">定期収支の設定</h3>
-        <button type="button" onclick="closeModal('recurringModal')" class="w-7 h-7 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 text-xl leading-none transition" aria-label="閉じる">&times;</button>
-      </div>
-
-      <!-- フォーム本体 -->
-      <div class="py-2 space-y-2 min-w-0 max-w-full overflow-hidden">
-        <div class="grid grid-cols-2 gap-1.5 p-0.5 bg-slate-100 rounded-xl text-xs font-bold">
-          <button type="button" onclick="setRecurringType('expense')" id="btnRecTypeExpense" class="py-1.5 rounded-lg bg-white text-rose-600 shadow-xs font-extrabold transition">支出</button>
-          <button type="button" onclick="setRecurringType('income')" id="btnRecTypeIncome" class="py-1.5 rounded-lg text-slate-600 font-bold transition">収入</button>
-        </div>
-
-        <!-- 開始月・終了月 2列グリッド（横はみ出し完全防止） -->
-        <div class="grid grid-cols-2 gap-2 min-w-0">
-          <div class="min-w-0 max-w-full overflow-hidden">
-            <div class="flex items-center justify-between mb-0.5 min-w-0">
-              <label class="text-[10px] font-bold text-slate-600 truncate">開始月</label>
-            </div>
-            <div class="bg-slate-50 border border-slate-200 rounded-xl pl-2.5 pr-1 h-[34px] flex items-center justify-between min-w-0 max-w-full overflow-hidden relative">
-              <span id="recStartMonthDisplay" class="text-xs font-bold text-slate-800 pointer-events-none select-none truncate min-w-0 flex-1">2026年11月</span>
-              <div class="relative w-[36px] h-[34px] flex items-center justify-center flex-shrink-0 text-slate-500">
-                <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" stroke-width="2"/><line x1="16" y1="2" x2="16" y2="6" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="2" x2="8" y2="6" stroke-width="2" stroke-linecap="round"/><line x1="3" y1="10" x2="21" y2="10" stroke-width="2"/></svg>
-                <input type="month" id="recStartMonth" onchange="updateRecMonthDisplay('start')" class="opacity-0 absolute inset-0 w-full h-full min-w-0 max-w-full cursor-pointer">
-              </div>
-            </div>
+        <!-- 手入力・編集モーダル用 リアルタイム重複警告ボックス -->
+        <div id="manualDuplicateWarningBox" class="hidden p-2.5 rounded-2xl bg-rose-50 border-2 border-rose-300 space-y-1 shadow-2xs">
+          <div class="flex items-center justify-between">
+            <span class="text-[10.5px] font-black text-rose-800">⚠️ 既存明細と重複の可能性があります</span>
+            <span class="px-1.5 py-0.2 rounded bg-rose-600 text-white text-[8.5px] font-black">要確認</span>
           </div>
-
-          <div class="min-w-0 max-w-full overflow-hidden">
-            <div class="flex items-center justify-between mb-0.5 min-w-0">
-              <label class="text-[10px] font-bold text-slate-600 truncate">終了月</label>
-              <button type="button" id="btnClearRecEndMonth" onclick="clearRecEndMonth()" class="hidden text-[9.5px] font-bold text-blue-600 hover:underline flex-shrink-0">解除</button>
-            </div>
-            <div class="bg-slate-50 border border-slate-200 rounded-xl pl-2.5 pr-1 h-[34px] flex items-center justify-between min-w-0 max-w-full overflow-hidden relative">
-              <span id="recEndMonthDisplay" class="text-xs font-semibold text-slate-400 pointer-events-none select-none truncate min-w-0 flex-1">期限なし</span>
-              <div class="relative w-[36px] h-[34px] flex items-center justify-center flex-shrink-0 text-slate-500">
-                <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" stroke-width="2"/><line x1="16" y1="2" x2="16" y2="6" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="2" x2="8" y2="6" stroke-width="2" stroke-linecap="round"/><line x1="3" y1="10" x2="21" y2="10" stroke-width="2"/></svg>
-                <input type="month" id="recEndMonth" onchange="updateRecMonthDisplay('end')" class="opacity-0 absolute inset-0 w-full h-full min-w-0 max-w-full cursor-pointer">
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-[10px] font-bold text-slate-600 mb-0.5">毎月の登録日</label>
-          <select id="recDay" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold outline-none"></select>
-        </div>
-
-        <div>
-          <label class="block text-[10px] font-bold text-slate-600 mb-0.5">項目名</label>
-          <input type="text" id="recTitle" placeholder="例: 住宅ローン、水道光熱費" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold outline-none">
-        </div>
-
-        <div>
-          <label class="block text-[10px] font-bold text-slate-600 mb-0.5">金額 (円)</label>
-          <input type="text" inputmode="numeric" id="recAmount" placeholder="70,000" oninput="onAppCurrencyInput(this, 'recurring')" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-sm font-black font-mono outline-none">
-        </div>
-
-        <div>
-          <label class="block text-[10px] font-bold text-slate-600 mb-0.5">科目</label>
-          <select id="recCategory" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold outline-none"></select>
-        </div>
-
-        <!-- 支払い/入金方法 アコーディオン選択 -->
-        <div class="relative">
-          <div class="flex items-center justify-between mb-0.5">
-            <label class="block text-[10px] font-bold text-slate-600" id="recPayMethodLabel">支払い方法</label>
-            <button type="button" onclick="openPaymentMethodManageModal()" class="text-[9.5px] text-blue-600 font-bold hover:underline">管理⚙️</button>
-          </div>
-          <button type="button" id="recPaymentDropdownTrigger" onclick="toggleRecPaymentDropdown()" class="w-full bg-slate-50 hover:bg-slate-100/80 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold flex items-center justify-between outline-none focus:border-blue-500 active:scale-[0.99] transition">
-            <div class="flex items-center space-x-1.5 truncate">
-              <span id="selectedRecPaymentIcon" class="flex-shrink-0"></span>
-              <span id="selectedRecPaymentType" class="text-[8.5px] font-bold px-1 py-0.2 rounded bg-slate-100 text-slate-700 flex-shrink-0">口座引落</span>
-              <span id="selectedRecPaymentName" class="text-slate-800 font-extrabold truncate text-xs">口座引落</span>
-            </div>
-            <svg id="recPaymentDropdownArrow" class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
-          </button>
-
-          <div id="recPaymentDropdownMenu" class="hidden absolute left-0 right-0 bottom-full mb-1 bg-white border border-slate-200/90 rounded-2xl shadow-2xl z-[70] p-1.5 max-h-44 overflow-y-auto custom-scrollbar animate-scale-up">
-            <div class="flex items-center justify-between px-1 pb-1 mb-1 border-b border-slate-100 text-[9px]">
-              <span class="font-bold text-slate-400">タップして展開・選択</span>
-              <button type="button" onclick="openPaymentMethodManageModal()" class="text-blue-600 hover:underline font-bold">管理⚙️</button>
-            </div>
-            <div id="recPaymentDropdownList" class="space-y-1.5"></div>
-          </div>
-          <input type="hidden" id="recPaymentMethod" value="口座引落">
-        </div>
-
-        <div id="recMemberGroup">
-          <label class="block text-[10px] font-bold text-slate-600 mb-0.5">対象者</label>
-          <select id="recMember" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold outline-none"></select>
+          <div id="manualDuplicateWarningDetail" class="bg-white rounded-xl p-2 border border-rose-200/80 text-[10px] text-slate-700 font-semibold leading-snug"></div>
         </div>
       </div>
 
@@ -1628,13 +1474,13 @@
   <!-- ==================== JavaScript ロジック ==================== -->
   <script>
     const defaultFixedExpenseCategories = [
-      '住宅ローン', 'その他ローン', '水道光熱費', '通信費', 'サブスク', '保険・積立', '仕送り', '税金',
+      '住宅ローン', 'その他ローン', '水道光熱費', '通信費', 'サブスク', '保険・積立', '税金',
       '法人立替払', 'お小遣い'
     ];
     const defaultVariableExpenseCategories = [
       '食費', '日用品', '備品・消耗品', '外食（昼食）', '外食（酒類なし）', '外食（酒類あり）',
       '交通費', '医療費', '衣服', '美容', '贈答・交際費', '趣味・娯楽', '旅行費', 
-      '住宅設備費', '学費関連', '家族関連諸費用', '一時金', 'お小遣い(臨時)', '個人立替貸付', 'その他雑費', 'その他'
+      '住宅設備費', '学費関連', '家族関連諸費用', '一時金', 'お小遣い(臨時)', '個人立替貸付', '仕送り', 'その他雑費', 'その他'
     ];
     const defaultIncomeCategories = ['給与', '法人立替入金', '個人立替返済', '臨時収入', '家賃収入', '保険金・給付金'];
 
@@ -1648,6 +1494,7 @@
       { id: 'pay_credit', name: 'クレカ', type: 'credit' },
       { id: 'pay_rakuten_pay', name: '楽天ペイ', type: 'electronic' },
       { id: 'pay_paypay', name: 'PayPay', type: 'electronic' },
+      { id: 'pay_paypay_remit', name: 'PayPay送金', type: 'electronic' },
       { id: 'pay_d_pay', name: 'D払い', type: 'electronic' },
       { id: 'pay_suica', name: '交通系IC / Suica', type: 'electronic' },
       { id: 'pay_bank_debit', name: '口座引落', type: 'bank' },
@@ -3008,36 +2855,58 @@
       if (mode === 'manual' || mode === 'receipt') {
         updateSplitsSummaryUI(mode);
       }
+      if (mode === 'manual') {
+        checkManualModalDuplicateWarning();
+      }
     }
 
-    function getSplitsArrayByMode(mode) {
-      return mode === 'receipt' ? receiptSplits : manualSplits;
-    }
+    /**
+     * 手入力・編集モーダルで日付・金額・店舗名・収支区分が変更された際に
+     * 登録済み明細（自身を除外）と照合し、重複警告ボックスを更新する
+     */
+    function checkManualModalDuplicateWarning() {
+      const box = document.getElementById('manualDuplicateWarningBox');
+      const detail = document.getElementById('manualDuplicateWarningDetail');
+      if (!box || !detail) return;
 
-    function addAppSplitRow(mode) {
-      const arr = getSplitsArrayByMode(mode);
-      arr.push({ member: '', category: '日用品', amount: '' });
-      renderAppSplitsUI(mode);
-    }
+      const dateVal = (document.getElementById('manualDate')?.value || '').trim();
+      const amtVal = parseAppCurrency(document.getElementById('manualAmount')?.value);
+      const titleVal = (document.getElementById('manualTitle')?.value || '').trim();
 
-    function removeAppSplitRow(mode, idx) {
-      const arr = getSplitsArrayByMode(mode);
-      arr.splice(idx, 1);
-      renderAppSplitsUI(mode);
-    }
+      if (!dateVal || amtVal <= 0) {
+        box.classList.add('hidden');
+        detail.textContent = '';
+        return;
+      }
 
-    function updateAppSplitField(mode, idx, field, val, inputEl = null) {
-      const arr = getSplitsArrayByMode(mode);
-      if (!arr[idx]) return;
-      if (field === 'amount') {
-        const formatted = formatAppCurrencyStr(val);
-        if (inputEl && inputEl.value !== formatted) {
-          inputEl.value = formatted;
-        }
-        arr[idx].amount = formatted === '' ? '' : parseAppCurrency(formatted);
-        updateSplitsSummaryUI(mode);
+      const matched = transactions.find(t => {
+        if (!t || !t.date) return false;
+        if (editingTxId && t.id === editingTxId) return false;
+        if (t.type !== currentManualType) return false;
+        if (t.date !== dateVal) return false;
+        if (Number(t.amount) !== amtVal) return false;
+
+        const existingTitle = String(t.title || '').trim();
+        if (!titleVal || !existingTitle) return true;
+        return existingTitle === titleVal || existingTitle.includes(titleVal) || titleVal.includes(existingTitle);
+      });
+
+      if (matched) {
+        const dFormatted = matched.date.replace(/-/g, '/');
+        const memLabel = matched.type === 'expense' ? ((matched.member && membersList.includes(matched.member)) ? matched.member : '家族全体') : '—';
+        detail.innerHTML = `
+          <div class="flex items-center justify-between font-black text-slate-900">
+            <span>${escapeHtml(dFormatted)} ／ ${escapeHtml(matched.title || '未分類')}</span>
+            <span class="font-mono text-rose-700">¥${Number(matched.amount || 0).toLocaleString()}</span>
+          </div>
+          <div class="text-[9.5px] text-slate-500 mt-0.5">
+            科目: ${escapeHtml(matched.category || '—')} ／ 支払: ${escapeHtml(matched.paymentMethod || '—')} ／ 担当: ${escapeHtml(memLabel)}
+          </div>
+        `;
+        box.classList.remove('hidden');
       } else {
-        arr[idx][field] = val;
+        box.classList.add('hidden');
+        detail.textContent = '';
       }
     }
 
@@ -4425,7 +4294,16 @@
       setManualType(t.type);
 
       document.getElementById('manualModalTitle').textContent = '明細を編集';
-      document.getElementById('manualDate').value = t.date;
+      const dateInput = document.getElementById('manualDate');
+      const titleInput = document.getElementById('manualTitle');
+      if (dateInput) {
+        dateInput.value = t.date;
+        dateInput.oninput = checkManualModalDuplicateWarning;
+        dateInput.onchange = checkManualModalDuplicateWarning;
+      }
+      if (titleInput) {
+        titleInput.oninput = checkManualModalDuplicateWarning;
+      }
       document.getElementById('manualAmount').value = t.amount ? Number(t.amount).toLocaleString() : '';
       chooseCategory(t.category, false);
       selectedManualMember = (t.member && membersList.includes(t.member)) ? t.member : null;
@@ -4441,6 +4319,7 @@
       renderAppSplitsUI('manual');
       document.getElementById('btnSaveManual').textContent = '変更を保存';
       updateTitleSuggestions();
+      checkManualModalDuplicateWarning();
       openModal('manualModal');
     }
 
@@ -4475,7 +4354,16 @@
       document.getElementById('manualAmount').value = '';
       document.getElementById('manualTitle').value = '';
       document.getElementById('manualMemo').value = '';
-      document.getElementById('manualDate').value = getTodayString();
+      const dateInput = document.getElementById('manualDate');
+      const titleInput = document.getElementById('manualTitle');
+      if (dateInput) {
+        dateInput.value = getTodayString();
+        dateInput.oninput = checkManualModalDuplicateWarning;
+        dateInput.onchange = checkManualModalDuplicateWarning;
+      }
+      if (titleInput) {
+        titleInput.oninput = checkManualModalDuplicateWarning;
+      }
       selectedManualMember = null;
       updateManualMemberButtonsUI();
       manualSplits = [];
@@ -4483,6 +4371,7 @@
       chooseManualPaymentMethod(type === 'income' ? '口座入金' : '現金');
       document.getElementById('btnSaveManual').textContent = '登録する';
       updateTitleSuggestions();
+      checkManualModalDuplicateWarning();
       openModal('manualModal');
     }
 
@@ -4516,6 +4405,7 @@
       renderCategoryDropdownList();
       updateTitleSuggestions();
       updateSplitsSummaryUI('manual');
+      checkManualModalDuplicateWarning();
     }
 
     function toggleCategoryDropdown() {
@@ -4543,6 +4433,15 @@
 
     function chooseCategory(cat, shouldClose = true) {
       selectedManualCategory = cat;
+      if (currentManualType === 'expense' && cat === '仕送り') {
+        if (!selectedManualMember) {
+          selectedManualMember = '初菜';
+          updateManualMemberButtonsUI();
+        }
+        if (selectedManualPaymentMethod === '現金' || !selectedManualPaymentMethod) {
+          chooseManualPaymentMethod('PayPay送金');
+        }
+      }
       const hiddenSelect = document.getElementById('manualCategory');
       if (hiddenSelect) hiddenSelect.value = cat;
 
