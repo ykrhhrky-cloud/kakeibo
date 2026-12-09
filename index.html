@@ -198,7 +198,7 @@
         <div class="min-w-0">
           <div class="flex items-center space-x-1.5 whitespace-nowrap">
             <h1 class="text-sm font-extrabold tracking-tight text-slate-800 leading-none whitespace-nowrap">スマート家計簿</h1>
-            <span class="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[8.5px] border border-emerald-200/80 shadow-2xs whitespace-nowrap">v2.05</span>
+            <span class="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[8.5px] border border-emerald-200/80 shadow-2xs whitespace-nowrap">v2.06</span>
           </div>
           <span id="headerPeriodSub" class="text-[10px] font-bold text-blue-600 block mt-0.5 leading-none">当月</span>
         </div>
@@ -1371,6 +1371,30 @@
     </div>
   </div>
 
+  <!-- 同期時の重複確認・削除／承認モーダル -->
+  <div id="syncDuplicateModal" onclick="if(event.target === this) cancelSyncDuplicateModal()" class="hidden fixed inset-0 z-[85] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white w-full max-w-sm rounded-3xl p-4 shadow-2xl space-y-3 animate-scale-up border border-rose-100 max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2 flex-shrink-0">
+        <div>
+          <span id="syncDupModeBadge" class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[9.5px] font-black">同期時の重複検知</span>
+          <h3 id="syncDupModalTitle" class="text-sm font-extrabold text-slate-800 mt-0.5">重複候補の確認</h3>
+        </div>
+        <button type="button" onclick="cancelSyncDuplicateModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+
+      <p id="syncDupModalDesc" class="text-[10.5px] text-slate-500 font-semibold flex-shrink-0">
+        同日・同金額・同店名（別ID）の明細が見つかりました。「重複を削除（登録しない）」か「別件として承認」を選択してください。
+      </p>
+
+      <div id="syncDuplicateListContainer" class="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-1"></div>
+
+      <div class="pt-2 border-t border-slate-100 flex space-x-2 flex-shrink-0">
+        <button type="button" onclick="cancelSyncDuplicateModal()" class="flex-1 py-2.5 rounded-2xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">中止</button>
+        <button type="button" id="btnApplySyncDuplicateDecisions" onclick="applySyncDuplicateDecisions()" class="flex-1 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-xs font-extrabold text-white shadow-sm active:scale-95 transition">選択内容で同期実行</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 予算モーダル -->
   <div id="budgetModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-3.5 animate-scale-up">
@@ -1733,6 +1757,7 @@
     let monthlyBudget = 200000;
     let recentNewTxMap = new Map(); // id -> timestamp (10分経過で自動解除)
     let recentNewRecurringMap = new Map(); // ruleId -> timestamp (10分経過で自動解除)
+    let pendingSyncDuplicateContext = null; // 同期時の重複確認待ちコンテキスト
 
     let activeYear = new Date().getFullYear();
     let activeMonth = new Date().getMonth() + 1;
@@ -7035,8 +7060,194 @@
       openModal('syncModal');
     }
 
+    /**
+     * 2つの明細が「別IDでも重複候補」かどうかを判定するヘルパー
+     */
+    function isDuplicateCandidateTx(candidate, existingTx) {
+      if (!candidate || !existingTx) return false;
+      if (candidate.id && existingTx.id && String(candidate.id) === String(existingTx.id)) return false;
+      if (!candidate.date || !existingTx.date) return false;
+      if (String(candidate.date).trim() !== String(existingTx.date).trim()) return false;
+      if ((candidate.type || 'expense') !== (existingTx.type || 'expense')) return false;
+      if ((Number(candidate.amount) || 0) !== (Number(existingTx.amount) || 0)) return false;
+
+      const cTitle = String(candidate.title || '').trim();
+      const eTitle = String(existingTx.title || '').trim();
+      if (!cTitle || !eTitle) return true;
+      return cTitle === eTitle || cTitle.includes(eTitle) || eTitle.includes(cTitle);
+    }
+
+    /**
+     * 同期時の重複確認モーダルを表示（各候補ごとに 'delete'（登録しない） または 'approve'（別件として承認） を選択）
+     */
+    function openSyncDuplicateModal(context) {
+      pendingSyncDuplicateContext = context;
+      const isExport = context.mode === 'export';
+      const titleEl = document.getElementById('syncDupModalTitle');
+      const descEl = document.getElementById('syncDupModalDesc');
+      const listEl = document.getElementById('syncDuplicateListContainer');
+
+      if (titleEl) {
+        titleEl.textContent = isExport
+          ? `送信時の重複候補（${context.candidates.length}件）`
+          : `読込時の重複候補（${context.candidates.length}件）`;
+      }
+      if (descEl) {
+        descEl.textContent = isExport
+          ? 'スプレッドシート側と重なる明細があります。「重複を削除（送らない）」か「別件として承認」を選んでください。'
+          : '端末側と重なる明細があります。「重複を削除（取込まない）」か「別件として承認」を選んでください。';
+      }
+
+      if (listEl) {
+        listEl.innerHTML = '';
+        context.candidates.forEach((cand, idx) => {
+          const tx = cand.tx;
+          const match = cand.matchedTx;
+          const decision = cand.decision || 'delete';
+          const dFmt = String(tx.date || '').replace(/-/g, '/');
+
+          const card = document.createElement('div');
+          card.className = 'p-2.5 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2 text-xs';
+          card.innerHTML = `
+            <div class="flex items-center justify-between font-black text-slate-900">
+              <span class="truncate pr-2">${escapeHtml(dFmt)} ／ ${escapeHtml(tx.title || '未分類')}</span>
+              <span class="font-mono text-rose-700 flex-shrink-0">¥${Number(tx.amount || 0).toLocaleString()}</span>
+            </div>
+            <div class="text-[10px] text-slate-500 bg-white rounded-xl p-1.5 border border-slate-200/70">
+              <div><span class="font-bold text-slate-700">対象:</span> ${escapeHtml(tx.category || '—')} / ${escapeHtml(tx.paymentMethod || '—')} (${escapeHtml(tx.member || '家族全体')})</div>
+              <div class="mt-0.5 text-rose-600 font-semibold"><span class="font-bold">既存:</span> ${escapeHtml(match.date || '')} ${escapeHtml(match.title || '未分類')} ¥${Number(match.amount || 0).toLocaleString()}</div>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 text-[10.5px] font-black">
+              <button type="button" onclick="setSyncDuplicateDecision(${idx}, 'delete')" class="py-1.5 px-2 rounded-xl border transition ${
+                decision === 'delete'
+                  ? 'bg-rose-600 text-white border-rose-700 shadow-2xs'
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-rose-50'
+              }">重複を削除（登録しない）</button>
+              <button type="button" onclick="setSyncDuplicateDecision(${idx}, 'approve')" class="py-1.5 px-2 rounded-xl border transition ${
+                decision === 'approve'
+                  ? 'bg-emerald-600 text-white border-emerald-700 shadow-2xs'
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50'
+              }">別件として承認</button>
+            </div>
+          `;
+          listEl.appendChild(card);
+        });
+      }
+
+      openModal('syncDuplicateModal');
+    }
+
+    function setSyncDuplicateDecision(idx, decision) {
+      if (!pendingSyncDuplicateContext || !pendingSyncDuplicateContext.candidates[idx]) return;
+      pendingSyncDuplicateContext.candidates[idx].decision = decision;
+      openSyncDuplicateModal(pendingSyncDuplicateContext);
+    }
+
+    function cancelSyncDuplicateModal() {
+      pendingSyncDuplicateContext = null;
+      closeModal('syncDuplicateModal');
+      showToast('同期をキャンセルしました');
+    }
+
+    async function applySyncDuplicateDecisions() {
+      const ctx = pendingSyncDuplicateContext;
+      if (!ctx) return;
+      closeModal('syncDuplicateModal');
+      pendingSyncDuplicateContext = null;
+
+      const excludedIds = new Set();
+      ctx.candidates.forEach(c => {
+        if (c.decision === 'delete' && c.tx && c.tx.id) {
+          excludedIds.add(String(c.tx.id));
+        }
+      });
+
+      if (ctx.mode === 'export') {
+        const finalExportList = ctx.nonDuplicateTxs.concat(
+          ctx.candidates
+            .filter(c => c.decision === 'approve')
+            .map(c => c.tx)
+        );
+        await performExportSync(finalExportList);
+      } else if (ctx.mode === 'import') {
+        const finalImportList = ctx.nonDuplicateSheetTxs.concat(
+          ctx.candidates
+            .filter(c => c.decision === 'approve')
+            .map(c => c.tx)
+        );
+        applyImportedDataWithDiff(finalImportList, ctx.rawResponse, excludedIds);
+      }
+    }
+
     async function exportToSheet() {
       closeModal('syncModal');
+      const syncBtn = document.getElementById('btnSync');
+      const syncIcon = document.getElementById('syncIcon');
+      const syncText = document.getElementById('syncText');
+
+      if (syncBtn) syncBtn.disabled = true;
+      if (syncIcon) syncIcon.classList.add('animate-spin-custom');
+      if (syncText) syncText.textContent = '照合中...';
+
+      try {
+        // 差分送信前にスプシ側の最新明細を取得して重複・差分を照合
+        let sheetTxs = [];
+        try {
+          const preResp = await fetch(gasEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: "getFromSheet" })
+          });
+          const preJson = await preResp.json();
+          if (preJson.status === 'success' && Array.isArray(preJson.transactions)) {
+            sheetTxs = preJson.transactions;
+          }
+        } catch (_) {}
+
+        const deletedSet = new Set((deletedTxIds || []).map(id => String(id)));
+        const activeLocalTxs = transactions.filter(t => !deletedSet.has(String(t.id || '')));
+
+        const nonDuplicateTxs = [];
+        const candidates = [];
+
+        activeLocalTxs.forEach(tx => {
+          const hasSameIdInSheet = sheetTxs.some(s => String(s.id || '') === String(tx.id || ''));
+          if (hasSameIdInSheet) {
+            nonDuplicateTxs.push(tx);
+            return;
+          }
+          const dupMatch = sheetTxs.find(s => isDuplicateCandidateTx(tx, s))
+            || nonDuplicateTxs.find(prev => isDuplicateCandidateTx(tx, prev));
+          if (dupMatch) {
+            candidates.push({ tx: tx, matchedTx: dupMatch, decision: 'delete' });
+          } else {
+            nonDuplicateTxs.push(tx);
+          }
+        });
+
+        if (candidates.length > 0) {
+          if (syncBtn) syncBtn.disabled = false;
+          if (syncIcon) syncIcon.classList.remove('animate-spin-custom');
+          if (syncText) syncText.textContent = '同期メニュー';
+          openSyncDuplicateModal({
+            mode: 'export',
+            nonDuplicateTxs: nonDuplicateTxs,
+            candidates: candidates
+          });
+          return;
+        }
+
+        await performExportSync(activeLocalTxs);
+      } catch (err) {
+        console.error(err);
+        showToast(`送信エラー: ${err.message}`, true);
+        if (syncBtn) syncBtn.disabled = false;
+        if (syncIcon) syncIcon.classList.remove('animate-spin-custom');
+        if (syncText) syncText.textContent = '同期メニュー';
+      }
+    }
+
+    async function performExportSync(txToSend) {
       const syncBtn = document.getElementById('btnSync');
       const syncIcon = document.getElementById('syncIcon');
       const syncText = document.getElementById('syncText');
@@ -7060,7 +7271,9 @@
         };
         const payload = {
           action: "syncAll",
-          transactions: transactions,
+          syncMode: "diff",
+          deletedTxIds: deletedTxIds,
+          transactions: txToSend,
           recurringRules: recurringRules,
           geminiApiKey: currentApiKey,
           appSettings: appSettingsPayload
@@ -7074,7 +7287,7 @@
         if (res.status === 'success') {
           deletedTxIds = [];
           saveStoredData();
-          showToast(`スプシへ送信完了: 明細${transactions.length}件・定期${recurringRules.length}件・設定を保存`);
+          showToast(`スプシへ差分送信完了: 明細${txToSend.length}件・定期${recurringRules.length}件を反映`);
         } else {
           throw new Error(res.message || '送信に失敗しました');
         }
@@ -7106,59 +7319,40 @@
         });
         const res = await resp.json();
         if (res.status === 'success' && Array.isArray(res.transactions)) {
-          transactions = res.transactions;
+          const deletedSet = new Set((deletedTxIds || []).map(id => String(id)));
+          const localIdSet = new Set(transactions.map(t => String(t.id || '')));
 
-          let recMsg = '';
-          if (Array.isArray(res.recurringRules)) {
-            recurringRules = res.recurringRules;
-            cleanupDuplicateRecurringTransactions();
-            syncAllRecurringRules();
-            recMsg = `・定期${recurringRules.length}件`;
+          const nonDuplicateSheetTxs = [];
+          const candidates = [];
+
+          res.transactions.forEach(sTx => {
+            const sid = String(sTx.id || '');
+            if (sid && deletedSet.has(sid)) return;
+            if (sid && localIdSet.has(sid)) {
+              nonDuplicateSheetTxs.push(sTx);
+              return;
+            }
+            const dupMatch = transactions.find(lTx => isDuplicateCandidateTx(sTx, lTx))
+              || nonDuplicateSheetTxs.find(prev => isDuplicateCandidateTx(sTx, prev));
+            if (dupMatch) {
+              candidates.push({ tx: sTx, matchedTx: dupMatch, decision: 'delete' });
+            } else {
+              nonDuplicateSheetTxs.push(sTx);
+            }
+          });
+
+          if (candidates.length > 0) {
+            syncBtn.disabled = false;
+            openSyncDuplicateModal({
+              mode: 'import',
+              nonDuplicateSheetTxs: nonDuplicateSheetTxs,
+              candidates: candidates,
+              rawResponse: res
+            });
+            return;
           }
 
-          let keyMsg = '';
-          const settingsObj = res.appSettings || {};
-          const restoredKey = settingsObj.geminiApiKey || res.geminiApiKey || '';
-          if (String(restoredKey).trim() !== '') {
-            geminiApiKey = String(restoredKey).trim();
-            localStorage.setItem('kakeibo_gemini_key', geminiApiKey);
-            const keyInput = document.getElementById('geminiApiKey');
-            if (keyInput) keyInput.value = geminiApiKey;
-            keyMsg = '・APIキー';
-          }
-
-          let settingCount = 0;
-          if (settingsObj.gasUrl && String(settingsObj.gasUrl).trim() !== '') {
-            gasEndpoint = String(settingsObj.gasUrl).trim();
-            localStorage.setItem('kakeibo_gas_url', gasEndpoint);
-            const gasInput = document.getElementById('gasUrl');
-            if (gasInput) gasInput.value = gasEndpoint;
-            settingCount++;
-          }
-          if (settingsObj.monthlyBudget && Number(settingsObj.monthlyBudget) > 0) {
-            monthlyBudget = Number(settingsObj.monthlyBudget);
-            settingCount++;
-          }
-          if (Array.isArray(settingsObj.paymentMethods) && settingsObj.paymentMethods.length > 0) {
-            paymentMethods = settingsObj.paymentMethods;
-            populatePaymentMethodDropdowns();
-            settingCount++;
-          }
-          if (settingsObj.customCategoryOrder && typeof settingsObj.customCategoryOrder === 'object') {
-            const ord = settingsObj.customCategoryOrder;
-            if (Array.isArray(ord.fixed) && ord.fixed.length > 0) fixedExpenseCategories = ord.fixed;
-            if (Array.isArray(ord.variable) && ord.variable.length > 0) variableExpenseCategories = ord.variable;
-            if (Array.isArray(ord.income) && ord.income.length > 0) incomeCategories = ord.income;
-            renderCategoryDropdownList();
-            setupCategoryFilterDropdown();
-            settingCount++;
-          }
-          const settingsMsg = (keyMsg || settingCount > 0) ? '・アプリ設定' : '';
-
-          saveStoredData();
-          renderRecurringList();
-          refreshDashboard();
-          showToast(`スプシから読込完了: 明細${transactions.length}件${recMsg}${settingsMsg}を同期`);
+          applyImportedDataWithDiff(nonDuplicateSheetTxs, res, new Set());
         } else {
           throw new Error('読み込みに失敗しました');
         }
@@ -7167,6 +7361,78 @@
       } finally {
         syncBtn.disabled = false;
       }
+    }
+
+    function applyImportedDataWithDiff(acceptedSheetTxs, res, excludedIds) {
+      const mergedMap = new Map();
+      // 既存のローカル明細をベース保持
+      transactions.forEach(t => {
+        if (t && t.id) mergedMap.set(String(t.id), t);
+      });
+      // スプシから受け入れた明細をID基準で追加・更新
+      acceptedSheetTxs.forEach(sTx => {
+        if (sTx && sTx.id) mergedMap.set(String(sTx.id), sTx);
+      });
+      // 「重複を削除（登録しない）」が選ばれたIDは除外
+      if (excludedIds && excludedIds.size > 0) {
+        excludedIds.forEach(id => mergedMap.delete(String(id)));
+      }
+      transactions = Array.from(mergedMap.values());
+
+      let recMsg = '';
+      if (Array.isArray(res.recurringRules)) {
+        const recMap = new Map();
+        recurringRules.forEach(r => { if (r && r.id) recMap.set(String(r.id), r); });
+        res.recurringRules.forEach(r => { if (r && r.id) recMap.set(String(r.id), r); });
+        recurringRules = Array.from(recMap.values());
+        cleanupDuplicateRecurringTransactions();
+        syncAllRecurringRules();
+        recMsg = `・定期${recurringRules.length}件`;
+      }
+
+      let keyMsg = '';
+      const settingsObj = res.appSettings || {};
+      const restoredKey = settingsObj.geminiApiKey || res.geminiApiKey || '';
+      if (String(restoredKey).trim() !== '') {
+        geminiApiKey = String(restoredKey).trim();
+        localStorage.setItem('kakeibo_gemini_key', geminiApiKey);
+        const keyInput = document.getElementById('geminiApiKey');
+        if (keyInput) keyInput.value = geminiApiKey;
+        keyMsg = '・APIキー';
+      }
+
+      let settingCount = 0;
+      if (settingsObj.gasUrl && String(settingsObj.gasUrl).trim() !== '') {
+        gasEndpoint = String(settingsObj.gasUrl).trim();
+        localStorage.setItem('kakeibo_gas_url', gasEndpoint);
+        const gasInput = document.getElementById('gasUrl');
+        if (gasInput) gasInput.value = gasEndpoint;
+        settingCount++;
+      }
+      if (settingsObj.monthlyBudget && Number(settingsObj.monthlyBudget) > 0) {
+        monthlyBudget = Number(settingsObj.monthlyBudget);
+        settingCount++;
+      }
+      if (Array.isArray(settingsObj.paymentMethods) && settingsObj.paymentMethods.length > 0) {
+        paymentMethods = settingsObj.paymentMethods;
+        populatePaymentMethodDropdowns();
+        settingCount++;
+      }
+      if (settingsObj.customCategoryOrder && typeof settingsObj.customCategoryOrder === 'object') {
+        const ord = settingsObj.customCategoryOrder;
+        if (Array.isArray(ord.fixed) && ord.fixed.length > 0) fixedExpenseCategories = ord.fixed;
+        if (Array.isArray(ord.variable) && ord.variable.length > 0) variableExpenseCategories = ord.variable;
+        if (Array.isArray(ord.income) && ord.income.length > 0) incomeCategories = ord.income;
+        renderCategoryDropdownList();
+        setupCategoryFilterDropdown();
+        settingCount++;
+      }
+      const settingsMsg = (keyMsg || settingCount > 0) ? '・アプリ設定' : '';
+
+      saveStoredData();
+      renderRecurringList();
+      refreshDashboard();
+      showToast(`スプシから差分読込完了: 明細${transactions.length}件${recMsg}${settingsMsg}を反映`);
     }
 
     function saveApiKey() {
