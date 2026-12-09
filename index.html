@@ -3088,6 +3088,37 @@
       }
     }
 
+    function getSplitsArrayByMode(mode) {
+      return mode === 'receipt' ? receiptSplits : manualSplits;
+    }
+
+    function addAppSplitRow(mode) {
+      const arr = getSplitsArrayByMode(mode);
+      arr.push({ member: '', category: '日用品', amount: '' });
+      renderAppSplitsUI(mode);
+    }
+
+    function removeAppSplitRow(mode, idx) {
+      const arr = getSplitsArrayByMode(mode);
+      arr.splice(idx, 1);
+      renderAppSplitsUI(mode);
+    }
+
+    function updateAppSplitField(mode, idx, field, val, inputEl = null) {
+      const arr = getSplitsArrayByMode(mode);
+      if (!arr[idx]) return;
+      if (field === 'amount') {
+        const formatted = formatAppCurrencyStr(val);
+        if (inputEl && inputEl.value !== formatted) {
+          inputEl.value = formatted;
+        }
+        arr[idx].amount = formatted === '' ? '' : parseAppCurrency(formatted);
+        updateSplitsSummaryUI(mode);
+      } else {
+        arr[idx][field] = val;
+      }
+    }
+
     function renderAppSplitsUI(mode) {
       const prefix = mode === 'receipt' ? 'receipt' : 'manual';
       const container = document.getElementById(`${prefix}SplitsRowsContainer`);
