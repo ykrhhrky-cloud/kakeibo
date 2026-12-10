@@ -5309,10 +5309,12 @@
 
           if (rawStr.includes('429') || rawStr.includes('Quota exceeded') || rawStr.includes('limit: 20') || rawStr.includes('RESOURCE_EXHAUSTED')) {
             friendlyJapaneseMessage = '【1日の利用制限に達しました】\nGoogle Gemini APIの無料利用枠（1日20回）を超過しました。明日夜の制限解除をお待ちいただくか、Google AI Studioで従量課金を有効にしてください。';
+          } else if (rawStr.includes('503') || rawStr.includes('502') || rawStr.includes('504') || rawStr.includes('overloaded') || rawStr.includes('high demand') || rawStr.includes('UNAVAILABLE')) {
+            friendlyJapaneseMessage = '【Google AIサーバーが混雑しています】\n現在アクセスが集中しておりサーバー側で処理できませんでした（503混雑エラー）。少し時間を置いてから再度お試しください。';
           } else if (rawStr.includes('API_KEY_INVALID') || rawStr.includes('API key not valid') || rawStr.includes('APIキーが未設定')) {
             friendlyJapaneseMessage = '【APIキーが無効または未設定です】\n右上の⚙️設定から正しいGemini APIキーを入力して保存してください。';
-          } else if (rawStr.includes('AbortError') || rawStr.includes('timeout') || rawStr.includes('Failed to fetch')) {
-            friendlyJapaneseMessage = '【通信がタイムアウトしました】\n電波の良い安定したネットワーク環境で再度お試しください。';
+          } else if (rawStr.includes('TIMEOUT_60S') || rawStr.includes('AbortError') || rawStr.includes('timeout') || rawStr.includes('Failed to fetch')) {
+            friendlyJapaneseMessage = '【読み取り処理が60秒を超えてタイムアウトしました】\nサーバーには接続できましたが、画像の情報量が非常に多いか通信が不安定なため1分以内に完了しませんでした。';
           } else if (rawStr.includes('抽出できませんでした') || rawStr.includes('空です') || rawStr.includes('読み取れませんでした')) {
             friendlyJapaneseMessage = '【レシートの内容を読み取れませんでした】\n照明の反射や影を避けて、金額と日付がくっきり写るように撮影し直してください。';
           }
@@ -5545,7 +5547,16 @@
         };
 
         const timeoutController = new AbortController();
-        const timeoutId = setTimeout(() => timeoutController.abort(), 8500);
+        let isTimedOut60s = false;
+        const timeoutId = setTimeout(() => {
+          isTimedOut60s = true;
+          timeoutController.abort();
+        }, 60000);
+
+        const loadingDescEl = document.getElementById('receiptLoadingDesc');
+        if (loadingDescEl) {
+          loadingDescEl.textContent = `AI (${model}) に接続中... 読み取り中は最大60秒まで待機します`;
+        }
 
         const onAbort = () => timeoutController.abort();
         if (abortSignal) abortSignal.addEventListener('abort', onAbort, { once: true });
@@ -5564,6 +5575,14 @@
           if (!resp.ok) {
             const errJson = await resp.json().catch(() => ({}));
             const errMsg = errJson.error?.message || `HTTP ${resp.status}`;
+            const isOverloaded = [502, 503, 504].includes(resp.status)
+              || /high demand|overloaded|unavailable/i.test(errMsg);
+            if (isOverloaded) {
+              // サーバー混雑時は待たずに即座に次のモデルへ切り替え
+              lastError = new Error(`[${model}] サーバー混雑 (HTTP ${resp.status}): ${errMsg}`);
+              lastErrorRaw = JSON.stringify(errJson, null, 2);
+              continue;
+            }
             lastError = new Error(`[${model}] ${errMsg}`);
             lastErrorRaw = JSON.stringify(errJson, null, 2);
             continue;
@@ -5582,8 +5601,13 @@
           clearTimeout(timeoutId);
           if (abortSignal) abortSignal.removeEventListener('abort', onAbort);
           if (abortSignal && abortSignal.aborted) throw abortSignal.reason || new DOMException('Aborted', 'AbortError');
-          lastError = err;
-          lastErrorRaw = err.stack || err.toString();
+          if (isTimedOut60s) {
+            lastError = new Error(`[${model}] TIMEOUT_60S: 読み取り解析が60秒を超えました`);
+            lastErrorRaw = `Model ${model} exceeded 60000ms timeout while reading receipt.`;
+          } else {
+            lastError = err;
+            lastErrorRaw = err.stack || err.toString();
+          }
         }
       }
       const finalErr = lastError || new Error('レシート解析に失敗しました');
