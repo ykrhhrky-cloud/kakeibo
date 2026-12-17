@@ -198,7 +198,7 @@
         <div class="min-w-0">
           <div class="flex items-center space-x-1.5 whitespace-nowrap">
             <h1 class="text-sm font-extrabold tracking-tight text-slate-800 leading-none whitespace-nowrap">スマート家計簿</h1>
-            <span class="px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-700 font-extrabold text-[8.5px] border border-blue-200/80 shadow-2xs whitespace-nowrap">v2.15</span>
+            <span class="px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-700 font-extrabold text-[8.5px] border border-blue-200/80 shadow-2xs whitespace-nowrap">v2.16</span>
           </div>
           <span id="headerPeriodSub" class="text-[10px] font-bold text-blue-600 block mt-0.5 leading-none">当月</span>
         </div>
@@ -515,10 +515,10 @@
                   <svg class="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </span>
                 <h2 class="text-xs font-extrabold text-slate-800 truncate" id="pieChartTitleDisplay">科目別 支出内訳</h2>
-                <button type="button" onclick="event.stopPropagation(); openChartPeriodModal('pie');" class="px-2 py-0.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-mono font-extrabold text-[9.5px] border border-blue-200/80 shadow-2xs active:scale-95 transition flex items-center space-x-0.5 flex-shrink-0">
-                  <span id="pieChartPeriodBadge">2026年12月</span>
-                  <span>✎</span>
+                <button type="button" onclick="event.stopPropagation(); openChartPeriodModal('pie');" class="px-2 py-0.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-[9.5px] shadow-2xs active:scale-95 transition flex-shrink-0">
+                  期間選択
                 </button>
+                <span id="pieChartPeriodBadge" class="text-[10px] font-bold text-slate-600 font-mono truncate">2026年12月</span>
               </div>
               <svg id="arrowAnalyticsCard_pie" class="w-4 h-4 text-slate-400 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
             </div>
@@ -591,10 +591,10 @@
                 <svg class="w-3 h-3 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
               </span>
               <h2 class="text-xs font-extrabold text-slate-800 truncate">支出総額・科目別推移</h2>
-              <button type="button" onclick="event.stopPropagation(); openChartPeriodModal('expenseTrend');" class="px-2 py-0.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-mono font-extrabold text-[9.5px] border border-blue-200/80 shadow-2xs active:scale-95 transition flex items-center space-x-0.5 flex-shrink-0">
-                <span id="expenseTrendPeriodBadge">直近6ヶ月</span>
-                <span>✎</span>
+              <button type="button" onclick="event.stopPropagation(); openChartPeriodModal('expenseTrend');" class="px-2 py-0.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-[9.5px] shadow-2xs active:scale-95 transition flex-shrink-0">
+                期間選択
               </button>
+              <span id="expenseTrendPeriodBadge" class="text-[10px] font-bold text-slate-600 font-mono truncate">直近6ヶ月（当月含）</span>
             </div>
             <svg id="arrowAnalyticsCard_expenseTrend" class="w-4 h-4 text-slate-400 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
           </div>
@@ -659,10 +659,10 @@
                 <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/></svg>
               </span>
               <h2 class="text-xs font-extrabold text-slate-800 truncate">全体収支バランス推移</h2>
-              <button type="button" onclick="event.stopPropagation(); openChartPeriodModal('balanceTrend');" class="px-2 py-0.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-mono font-extrabold text-[9.5px] border border-blue-200/80 shadow-2xs active:scale-95 transition flex items-center space-x-0.5 flex-shrink-0">
-                <span id="balanceTrendPeriodBadge">直近6ヶ月</span>
-                <span>✎</span>
+              <button type="button" onclick="event.stopPropagation(); openChartPeriodModal('balanceTrend');" class="px-2 py-0.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-[9.5px] shadow-2xs active:scale-95 transition flex-shrink-0">
+                期間選択
               </button>
+              <span id="balanceTrendPeriodBadge" class="text-[10px] font-bold text-slate-600 font-mono truncate">直近6ヶ月（当月含）</span>
             </div>
             <svg id="arrowAnalyticsCard_balanceTrend" class="w-4 h-4 text-slate-400 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
           </div>
@@ -673,6 +673,12 @@
               <button type="button" onclick="setAnalyticsGraphMode('diff')" id="btnGraphModeDiff" class="flex-1 py-1 rounded-xl bg-white text-blue-600 shadow-xs transition text-center">純収支 (差額)</button>
               <button type="button" onclick="setAnalyticsGraphMode('both')" id="btnGraphModeBoth" class="flex-1 py-1 rounded-xl text-slate-500 hover:text-slate-800 transition text-center">収入と支出</button>
               <button type="button" onclick="setAnalyticsGraphMode('fixed_variable')" id="btnGraphModeFixedVar" class="flex-1 py-1 rounded-xl text-slate-500 hover:text-slate-800 transition text-center">固定費/変動費</button>
+            </div>
+
+            <!-- 指定期間の累計収支サマリーバッジ -->
+            <div id="balanceCumulativeSummaryBar" class="flex items-center justify-between px-3 py-1.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-[10.5px]">
+              <span class="font-bold text-slate-600">期間累計収支</span>
+              <span id="balanceCumulativeSummaryValue" class="text-base font-mono font-black text-slate-700 leading-none">±¥0</span>
             </div>
             
             <div class="relative w-full h-52">
@@ -839,12 +845,12 @@
             <select id="confReceiptMember" onchange="updateSplitsSummaryUI('receipt')" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500"></select>
           </div>
           <div>
-            <label class="block text-[10.5px] font-bold text-slate-600 mb-1">メモ / 購入品目</label>
-            <input type="text" id="confReceiptMemo" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500">
+            <label class="block text-[10.5px] font-bold text-slate-600 mb-1">メモ (品目等)</label>
+            <input type="text" id="confReceiptMemo" placeholder="特記事項があれば入力" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500">
           </div>
         </div>
 
-        <!-- 一部を別科目・メンバーで抽出（レシート確認用） -->
+        <!-- 一部を別科目・別メンバーで抽出（レシート確認用） -->
         <div class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-2 space-y-1.5">
           <div class="flex items-center justify-between">
             <div class="flex items-center space-x-1">
@@ -861,79 +867,64 @@
             <span id="receiptSplitsBaseRemaining" class="font-mono font-black text-blue-700 flex-shrink-0">¥0</span>
           </div>
         </div>
+
+        <!-- 重複検知アラート -->
+        <div id="confReceiptDuplicateAlert" class="hidden p-2.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-[10.5px] font-bold space-y-0.5">
+          <div class="font-black">⚠️ 重複の可能性があります</div>
+          <div id="confReceiptDuplicateDesc" class="text-[10px] text-rose-700"></div>
+        </div>
       </div>
 
-      <!-- 重複警告メッセージ（下部ボタン直上） -->
-      <div id="confReceiptDuplicateAlert" class="hidden p-2.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 space-y-0.5">
-        <div class="text-[11px] font-black text-rose-700">重複の可能性があります</div>
-        <div id="confReceiptDuplicateDesc" class="text-[10px] font-semibold text-rose-600 leading-snug">すでに同じ日付・同じ金額の明細が登録されています</div>
-      </div>
-
-      <!-- 下部3択アクションボタン -->
-      <div class="grid grid-cols-3 gap-1.5 pt-1">
-        <button type="button" id="btnSkipReceiptItem" onclick="skipReceiptItem()" class="py-2.5 px-1 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-600 active:scale-95 transition">
-          登録をやめる
-        </button>
-        <button type="button" onclick="retakeReceipt()" class="py-2.5 px-1 rounded-2xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-[11px] font-bold text-blue-700 active:scale-95 transition">
-          撮影をやり直す
-        </button>
-        <button type="button" onclick="confirmSaveReceiptTransaction()" class="py-2.5 px-1 rounded-2xl bg-blue-600 hover:bg-blue-700 text-[11px] font-extrabold text-white shadow-md active:scale-95 transition">
+      <div class="flex space-x-2 pt-2 border-t border-slate-100">
+        <button type="button" id="btnSkipReceiptItem" onclick="skipReceiptItem()" class="px-3 py-2.5 rounded-2xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition">登録をやめる</button>
+        <button type="button" onclick="confirmSaveReceiptTransaction()" class="flex-1 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm active:scale-95 transition">
           <span id="btnConfirmReceiptText">登録する</span>
         </button>
       </div>
     </div>
   </div>
 
-  <!-- グラフ個別期間設定モーダル -->
+  <!-- グラフ個別期間設定モーダル（5分類ピルボタン・枠はみ出し防止） -->
   <div id="trendCustomDateModal" onclick="if(event.target === this) closeModal('trendCustomDateModal')" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-    <div onclick="event.stopPropagation()" class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-3.5 animate-scale-up">
+    <div onclick="event.stopPropagation()" class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-3.5 animate-scale-up overflow-hidden">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-        <h3 id="chartPeriodModalTitle" class="text-sm font-extrabold text-slate-800">グラフの対象期間設定</h3>
+        <h3 id="chartPeriodModalTitle" class="text-sm font-extrabold text-slate-800">対象期間を選択</h3>
         <button onclick="closeModal('trendCustomDateModal')" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
       </div>
 
-      <!-- 基準年月 -->
-      <div class="space-y-1">
-        <label class="block text-[10.5px] font-bold text-slate-600">基準年月</label>
-        <div class="grid grid-cols-2 gap-2">
-          <select id="modalChartYearSelect" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 outline-none focus:border-blue-500"></select>
-          <select id="modalChartMonthSelect" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 outline-none focus:border-blue-500">
-            <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
-            <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
-            <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
-            <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
-          </select>
+      <!-- 5分類ピルボタン -->
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="selectModalChartSpan('1m')" id="btnModalSpan_1m" class="px-3 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition active:scale-95">今月</button>
+        <button type="button" onclick="selectModalChartSpan('3m')" id="btnModalSpan_3m" class="px-3 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition active:scale-95">直近3ヶ月（当月含）</button>
+        <button type="button" onclick="selectModalChartSpan('6m')" id="btnModalSpan_6m" class="px-3 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition active:scale-95">直近6ヶ月（当月含）</button>
+        <button type="button" onclick="selectModalChartSpan('year')" id="btnModalSpan_year" class="px-3 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition active:scale-95">年度（<span id="modalYearBtnLabel">2026年</span>）</button>
+        <button type="button" onclick="selectModalChartSpan('custom')" id="btnModalSpan_custom" class="px-3 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition active:scale-95">任意期間</button>
+      </div>
+
+      <!-- 年度プルダウン（year選択時のみ展開） -->
+      <div id="modalChartYearArea" class="hidden p-3 rounded-2xl bg-blue-50/70 border border-blue-200/80 space-y-1.5">
+        <label class="block text-[10.5px] font-extrabold text-blue-900">年度を選択（1月〜12月を集計）</label>
+        <select id="modalChartYearSelect" onchange="onModalChartYearChange(this.value)" class="w-full min-w-0 max-w-full box-border bg-white border border-blue-300 rounded-xl px-3 py-2 text-xs font-extrabold text-slate-800 outline-none focus:border-blue-600"></select>
+      </div>
+
+      <!-- 任意期間カレンダー（custom選択時のみ展開・枠はみ出し防止） -->
+      <div id="modalChartCustomDateArea" class="hidden p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 overflow-hidden">
+        <div class="text-[10.5px] font-extrabold text-slate-700">開始日と終了日を指定</div>
+        <div class="grid grid-cols-1 gap-2">
+          <div class="min-w-0">
+            <label class="block text-[10px] font-bold text-slate-500 mb-1">開始日</label>
+            <input type="date" id="trendCustomStartDate" class="w-full min-w-0 max-w-full box-border bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 outline-none focus:border-blue-500">
+          </div>
+          <div class="min-w-0">
+            <label class="block text-[10px] font-bold text-slate-500 mb-1">終了日</label>
+            <input type="date" id="trendCustomEndDate" class="w-full min-w-0 max-w-full box-border bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 outline-none focus:border-blue-500">
+          </div>
         </div>
       </div>
 
-      <!-- 期間スパン選択 -->
-      <div class="space-y-1">
-        <label class="block text-[10.5px] font-bold text-slate-600">集計スパン</label>
-        <div class="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
-          <button type="button" onclick="selectModalChartSpan('1m')" id="btnModalSpan_1m" class="py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition">1ヶ月</button>
-          <button type="button" onclick="selectModalChartSpan('3m')" id="btnModalSpan_3m" class="py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition">3ヶ月</button>
-          <button type="button" onclick="selectModalChartSpan('6m')" id="btnModalSpan_6m" class="py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition">6ヶ月</button>
-          <button type="button" onclick="selectModalChartSpan('12m')" id="btnModalSpan_12m" class="py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition">12ヶ月</button>
-          <button type="button" onclick="selectModalChartSpan('all')" id="btnModalSpan_all" class="py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition">全期間</button>
-          <button type="button" onclick="selectModalChartSpan('custom')" id="btnModalSpan_custom" class="py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition">直接指定</button>
-        </div>
-      </div>
-
-      <!-- 直接指定カレンダー（custom選択時のみ展開） -->
-      <div id="modalChartCustomDateArea" class="hidden space-y-2 pt-1 border-t border-slate-100">
-        <div>
-          <label class="block text-[10.5px] font-bold text-slate-600 mb-0.5">開始日</label>
-          <input type="date" id="trendCustomStartDate" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
-        </div>
-        <div>
-          <label class="block text-[10.5px] font-bold text-slate-600 mb-0.5">終了日</label>
-          <input type="date" id="trendCustomEndDate" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
-        </div>
-      </div>
-
-      <div class="flex space-x-2 pt-1">
+      <div class="flex space-x-2 pt-1 border-t border-slate-100">
         <button onclick="closeModal('trendCustomDateModal')" class="flex-1 py-2.5 rounded-2xl border border-slate-200 text-xs font-bold text-slate-600">キャンセル</button>
-        <button onclick="applyChartPeriodSettings()" class="flex-1 py-2.5 rounded-2xl bg-blue-600 text-xs font-bold text-white hover:bg-blue-700 active:scale-95 transition">適用する</button>
+        <button onclick="applyChartPeriodSettings()" class="flex-1 py-2.5 rounded-2xl bg-blue-600 text-xs font-extrabold text-white hover:bg-blue-700 active:scale-95 transition">適用する</button>
       </div>
     </div>
   </div>
@@ -3611,9 +3602,14 @@
       for (let y = currentYear + 1; y >= currentYear - 5; y--) {
         const opt = document.createElement('option');
         opt.value = y;
-        opt.textContent = `${y}年`;
+        opt.textContent = `${y}年度（${y}年1月〜12月）`;
         sel.appendChild(opt);
       }
+    }
+
+    function onModalChartYearChange(y) {
+      const btnLabel = document.getElementById('modalYearBtnLabel');
+      if (btnLabel) btnLabel.textContent = `${y}年`;
     }
 
     function toggleAnalyticsCardCollapse(cardKey) {
@@ -3640,13 +3636,13 @@
         balanceTrend: '全体収支バランス推移の対象期間'
       };
       const titleEl = document.getElementById('chartPeriodModalTitle');
-      if (titleEl) titleEl.textContent = titleMap[targetKey] || 'グラフの対象期間設定';
+      if (titleEl) titleEl.textContent = titleMap[targetKey] || '対象期間を選択';
 
       setupTrendYearDropdown();
       const ySel = document.getElementById('modalChartYearSelect');
-      const mSel = document.getElementById('modalChartMonthSelect');
-      if (ySel) ySel.value = String(cfg.year);
-      if (mSel) mSel.value = String(cfg.month);
+      const yearVal = cfg.year || new Date().getFullYear();
+      if (ySel) ySel.value = String(yearVal);
+      onModalChartYearChange(yearVal);
 
       document.getElementById('trendCustomStartDate').value = cfg.start || getTodayString();
       document.getElementById('trendCustomEndDate').value = cfg.end || getTodayString();
@@ -3657,26 +3653,27 @@
 
     function selectModalChartSpan(span) {
       modalTempSpan = span;
-      const spans = ['1m', '3m', '6m', '12m', 'all', 'custom'];
+      const spans = ['1m', '3m', '6m', 'year', 'custom'];
       spans.forEach(s => {
         const btn = document.getElementById(`btnModalSpan_${s}`);
         if (!btn) return;
         if (s === span) {
-          btn.className = 'py-1.5 rounded-xl border-2 border-blue-500 bg-blue-50 text-blue-700 font-black transition';
+          btn.className = 'px-3 py-1.5 rounded-full text-xs font-extrabold border-2 border-blue-600 bg-blue-600 text-white shadow-sm transition active:scale-95';
         } else {
-          btn.className = 'py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-bold hover:bg-slate-100 transition';
+          btn.className = 'px-3 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition active:scale-95';
         }
       });
+      const yearArea = document.getElementById('modalChartYearArea');
+      if (yearArea) yearArea.classList.toggle('hidden', span !== 'year');
       const customArea = document.getElementById('modalChartCustomDateArea');
-      if (customArea) {
-        if (span === 'custom') customArea.classList.remove('hidden');
-        else customArea.classList.add('hidden');
-      }
+      if (customArea) customArea.classList.toggle('hidden', span !== 'custom');
     }
 
     function applyChartPeriodSettings() {
-      const y = Number(document.getElementById('modalChartYearSelect')?.value) || new Date().getFullYear();
-      const m = Number(document.getElementById('modalChartMonthSelect')?.value) || (new Date().getMonth() + 1);
+      const prevCfg = chartPeriods[editingChartPeriodTarget] || {};
+      const now = new Date();
+      const y = Number(document.getElementById('modalChartYearSelect')?.value) || now.getFullYear();
+      const m = (modalTempSpan === 'year') ? 12 : (prevCfg.month || (now.getMonth() + 1));
       const start = document.getElementById('trendCustomStartDate')?.value || '';
       const end = document.getElementById('trendCustomEndDate')?.value || '';
 
@@ -3688,7 +3685,7 @@
       }
 
       chartPeriods[editingChartPeriodTarget] = {
-        year: y,
+        year: (modalTempSpan === '1m' || modalTempSpan === '3m' || modalTempSpan === '6m') ? (prevCfg.year || now.getFullYear()) : y,
         month: m,
         span: modalTempSpan,
         start,
@@ -4235,9 +4232,25 @@
       updatePeriodLabel();
       const filtered = getFilteredTransactions();
 
+      // 表示している期間の末尾日（月末など）を算出して、そこまでを通算する
+      let cutoffDateStr = getTodayString();
+      if (currentFilterMode === 'current_month' || currentFilterMode === 'prev_month' || currentFilterMode === 'month') {
+        const lastDay = new Date(activeYear, activeMonth, 0).getDate();
+        cutoffDateStr = `${activeYear}-${String(activeMonth).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+      } else if (currentFilterMode === 'this_year') {
+        cutoffDateStr = `${new Date().getFullYear()}-12-31`;
+      } else if (currentFilterMode === 'custom' && customDateRange.end) {
+        cutoffDateStr = customDateRange.end;
+      } else if (currentFilterMode === 'last_3_months' || currentFilterMode === 'last_6_months') {
+        const now = new Date();
+        const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        cutoffDateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+      }
+
       let totalIncome = 0;
       let totalExpense = 0;
       transactions.forEach(t => {
+        if (!t.date || t.date > cutoffDateStr) return;
         if (t.type === 'income') totalIncome += Number(t.amount) || 0;
         else totalExpense += Number(t.amount) || 0;
       });
@@ -6083,9 +6096,10 @@
     function formatChartPeriodBadgeString(cfg) {
       if (!cfg) return '当月';
       if (cfg.span === '1m') return `${cfg.year}年${cfg.month}月`;
-      if (cfg.span === '3m') return `${cfg.year}年${cfg.month}月基準 3ヶ月`;
-      if (cfg.span === '6m') return `${cfg.year}年${cfg.month}月基準 6ヶ月`;
-      if (cfg.span === '12m') return `${cfg.year}年${cfg.month}月基準 12ヶ月`;
+      if (cfg.span === '3m') return '直近3ヶ月（当月含）';
+      if (cfg.span === '6m') return '直近6ヶ月（当月含）';
+      if (cfg.span === 'year') return `${cfg.year}年度（1〜12月）`;
+      if (cfg.span === '12m') return `${cfg.year}年度（1〜12月）`;
       if (cfg.span === 'all') return '全期間';
       if (cfg.span === 'custom' && cfg.start && cfg.end) {
         return `${cfg.start.slice(5).replace('-', '/')}〜${cfg.end.slice(5).replace('-', '/')}`;
@@ -6119,6 +6133,8 @@
         if (cfg.span === '1m') {
           const prefix = `${cfg.year}-${String(cfg.month).padStart(2, '0')}`;
           return t.date.startsWith(prefix);
+        } else if (cfg.span === 'year') {
+          return t.date.startsWith(`${cfg.year}-`);
         } else if (cfg.span === '3m' || cfg.span === '6m' || cfg.span === '12m') {
           const monthsCount = cfg.span === '3m' ? 3 : (cfg.span === '6m' ? 6 : 12);
           const endD = new Date(cfg.year, cfg.month, 0);
@@ -6576,6 +6592,12 @@
           keys.push(`${cfg.year}-${mStr}-${dStr}`);
           labels.push(`${d}日`);
         }
+      } else if (cfg.span === 'year') {
+        for (let m = 1; m <= 12; m++) {
+          const mStr = String(m).padStart(2, '0');
+          keys.push(`${cfg.year}-${mStr}`);
+          labels.push(`${m}月`);
+        }
       } else if (cfg.span === '3m' || cfg.span === '6m' || cfg.span === '12m') {
         const count = cfg.span === '3m' ? 3 : (cfg.span === '6m' ? 6 : 12);
         for (let i = count - 1; i >= 0; i--) {
@@ -6929,6 +6951,33 @@
       const fixedVals = keys.map(k => mapFixed[k]);
       const variableVals = keys.map(k => mapVariable[k]);
 
+      // 指定期間の始まりからの累計収支を算出
+      let runningSum = 0;
+      const cumulativeVals = diffVals.map(v => {
+        runningSum += v;
+        return runningSum;
+      });
+      const totalPeriodCumulative = runningSum;
+
+      // 上部の期間累計収支サマリーバッジを更新
+      const cumEl = document.getElementById('balanceCumulativeSummaryValue');
+      const cumBar = document.getElementById('balanceCumulativeSummaryBar');
+      if (cumEl) {
+        if (totalPeriodCumulative > 0) {
+          cumEl.textContent = `+¥${totalPeriodCumulative.toLocaleString()}`;
+          cumEl.className = 'text-base font-mono font-black text-emerald-600 leading-none';
+          if (cumBar) cumBar.className = 'flex items-center justify-between px-3 py-2 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 text-[10.5px]';
+        } else if (totalPeriodCumulative < 0) {
+          cumEl.innerHTML = `<span class="text-xs mr-0.5 align-middle">▲</span>¥${Math.abs(totalPeriodCumulative).toLocaleString()}`;
+          cumEl.className = 'text-base font-mono font-black text-rose-600 leading-none flex items-baseline';
+          if (cumBar) cumBar.className = 'flex items-center justify-between px-3 py-2 rounded-2xl bg-rose-50/70 border border-rose-200/80 text-[10.5px]';
+        } else {
+          cumEl.textContent = '±¥0';
+          cumEl.className = 'text-base font-mono font-black text-slate-700 leading-none';
+          if (cumBar) cumBar.className = 'flex items-center justify-between px-3 py-2 rounded-2xl bg-slate-50 border border-slate-200/80 text-[10.5px]';
+        }
+      }
+
       const hasAny = incomeVals.some(v => v > 0) || expenseVals.some(v => v > 0);
 
       if (trendChartInstance) {
@@ -6944,22 +6993,115 @@
 
       let datasets = [];
       if (currentTrendGraphMode === 'diff') {
-        datasets = [{
-          label: '収支 (差額)',
-          data: diffVals,
-          backgroundColor: diffVals.map(v => v >= 0 ? '#10B981' : '#EF4444'),
-          borderRadius: 4
-        }];
+        datasets = [
+          {
+            type: 'bar',
+            label: '収支 (差額)',
+            data: diffVals,
+            backgroundColor: diffVals.map(v => v >= 0 ? '#10B981' : '#EF4444'),
+            borderRadius: 4,
+            order: 2
+          },
+          {
+            type: 'line',
+            label: '累計収支',
+            data: cumulativeVals,
+            borderColor: '#1d4ed8',
+            backgroundColor: 'rgba(29, 78, 216, 0.08)',
+            borderWidth: 2.5,
+            pointRadius: 3,
+            pointBackgroundColor: '#1d4ed8',
+            tension: 0.25,
+            fill: false,
+            order: 1
+          }
+        ];
       } else if (currentTrendGraphMode === 'both') {
         datasets = [
-          { label: '収入', data: incomeVals, backgroundColor: '#10B981', borderRadius: 4 },
-          { label: '支出', data: expenseVals, backgroundColor: '#EF4444', borderRadius: 4 }
+          { type: 'bar', label: '収入', data: incomeVals, backgroundColor: '#10B981', borderRadius: 4, order: 2 },
+          { type: 'bar', label: '支出', data: expenseVals, backgroundColor: '#EF4444', borderRadius: 4, order: 2 },
+          {
+            type: 'line',
+            label: '累計収支',
+            data: cumulativeVals,
+            borderColor: '#1d4ed8',
+            backgroundColor: 'transparent',
+            borderWidth: 2.5,
+            pointRadius: 3,
+            pointBackgroundColor: '#1d4ed8',
+            tension: 0.25,
+            fill: false,
+            order: 1
+          }
         ];
       } else if (currentTrendGraphMode === 'fixed_variable') {
         datasets = [
-          { label: '変動費', data: variableVals, backgroundColor: '#F59E0B', borderRadius: 4 },
-          { label: '固定費', data: fixedVals, backgroundColor: '#6366F1', borderRadius: 4 }
+          {
+            type: 'bar',
+            label: '変動費 (左軸)',
+            data: variableVals,
+            backgroundColor: '#F59E0B',
+            borderRadius: 4,
+            yAxisID: 'y',
+            order: 2
+          },
+          {
+            type: 'line',
+            label: '固定費 (右軸)',
+            data: fixedVals,
+            borderColor: '#6366F1',
+            backgroundColor: 'rgba(99, 102, 241, 0.12)',
+            borderWidth: 2.5,
+            pointRadius: 3.5,
+            pointBackgroundColor: '#6366F1',
+            tension: 0.25,
+            fill: false,
+            yAxisID: 'yFixed',
+            order: 1
+          }
         ];
+      }
+
+      const isFixedVarMode = (currentTrendGraphMode === 'fixed_variable');
+      const trendScales = {
+        y: {
+          beginAtZero: true,
+          position: 'left',
+          title: isFixedVarMode
+            ? { display: true, text: '変動費', color: '#D97706', font: { size: 9, weight: 'bold' } }
+            : { display: false },
+          ticks: {
+            font: { size: 9 },
+            color: isFixedVarMode ? '#B45309' : '#64748B',
+            callback: (val) => isFixedVarMode
+              ? '¥' + Math.abs(val).toLocaleString()
+              : (val === 0 ? '¥0' : (val > 0 ? '+¥' : '-¥') + Math.abs(val).toLocaleString())
+          },
+          grid: { color: '#F1F5F9' }
+        },
+        x: {
+          ticks: {
+            font: { size: labels.length > 15 ? 8 : 9 },
+            maxRotation: 45,
+            autoSkip: labels.length > 20,
+            maxTicksLimit: 16
+          },
+          grid: { display: false }
+        }
+      };
+
+      if (isFixedVarMode) {
+        trendScales.yFixed = {
+          beginAtZero: true,
+          position: 'right',
+          title: { display: true, text: '固定費', color: '#4F46E5', font: { size: 9, weight: 'bold' } },
+          ticks: {
+            font: { size: 9 },
+            color: '#4338CA',
+            callback: (val) => '¥' + Math.abs(val).toLocaleString()
+          },
+          grid: { drawOnChartArea: false }
+        };
       }
 
       trendChartInstance = new Chart(trendCanvas.getContext('2d'), {
@@ -6968,25 +7110,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          scales: {
-            y: {
-              beginAtZero: true,
-              ticks: {
-                font: { size: 9 },
-                callback: (val) => (val === 0 ? '¥0' : (val > 0 ? '+¥' : '-¥') + Math.abs(val).toLocaleString())
-              },
-              grid: { color: '#F1F5F9' }
-            },
-            x: {
-              ticks: {
-                font: { size: labels.length > 15 ? 8 : 9 },
-                maxRotation: 45,
-                autoSkip: labels.length > 20,
-                maxTicksLimit: 16
-              },
-              grid: { display: false }
-            }
-          },
+          scales: trendScales,
           plugins: {
             legend: {
               display: true,
@@ -6998,6 +7122,9 @@
                 label: function(ctx) {
                   const val = ctx.parsed.y;
                   const label = ctx.dataset.label || '';
+                  if (label === '累計収支') {
+                    return (val >= 0 ? `累計収支: +¥${val.toLocaleString()}（黒字）` : `累計収支: -¥${Math.abs(val).toLocaleString()}（赤字）`);
+                  }
                   if (currentTrendGraphMode === 'diff') {
                     return (val >= 0 ? `黒字: +¥${val.toLocaleString()}` : `赤字: -¥${Math.abs(val).toLocaleString()}`);
                   }
