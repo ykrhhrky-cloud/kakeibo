@@ -198,7 +198,7 @@
         <div class="min-w-0">
           <div class="flex items-center space-x-1.5 whitespace-nowrap">
             <h1 class="text-sm font-extrabold tracking-tight text-slate-800 leading-none whitespace-nowrap">スマート家計簿</h1>
-            <span class="px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-700 font-extrabold text-[8.5px] border border-blue-200/80 shadow-2xs whitespace-nowrap">v2.16</span>
+            <span class="px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-700 font-extrabold text-[8.5px] border border-blue-200/80 shadow-2xs whitespace-nowrap">v2.17</span>
           </div>
           <span id="headerPeriodSub" class="text-[10px] font-bold text-blue-600 block mt-0.5 leading-none">当月</span>
         </div>
@@ -2094,7 +2094,10 @@
       return baseSvgStart + inner + baseSvgEnd;
     }
 
-    function getCategoryGroup(cat) {
+    function getCategoryGroup(cat, tx = null) {
+      if (tx && tx.type === 'expense' && (tx.recurringId || (tx.id && String(tx.id).startsWith('tx_rec_')))) {
+        return 'fixed';
+      }
       const migratedCat = migrateCategoryName(cat);
       if (fixedExpenseCategories.includes(migratedCat)) return 'fixed';
       if (variableExpenseCategories.includes(migratedCat)) return 'variable';
@@ -4280,7 +4283,7 @@
           } else {
             confirmedExpense += amt;
           }
-          if (getCategoryGroup(t.category) === 'fixed') fixedExpense += amt;
+          if (getCategoryGroup(t.category, t) === 'fixed') fixedExpense += amt;
           else variableExpense += amt;
         }
       });
@@ -4511,7 +4514,7 @@
         </div>
       ` : '';
       const iconElement = getCategoryIcon(t.category, 'w-4 h-4');
-      const grp = getCategoryGroup(t.category);
+      const grp = getCategoryGroup(t.category, t);
       let groupBadge = '';
       if (t.type === 'expense') {
         groupBadge = grp === 'fixed' 
@@ -4685,7 +4688,7 @@
     function openTransactionDetailModal(t) {
       const typeBadge = document.getElementById('detailTypeBadge');
       const grpBadge = document.getElementById('detailGroupBadge');
-      const grp = getCategoryGroup(t.category);
+      const grp = getCategoryGroup(t.category, t);
 
       if (t.type === 'income') {
         typeBadge.textContent = '収入';
@@ -6937,7 +6940,7 @@
           const amt = Number(t.amount) || 0;
           if (t.type === 'expense') {
             mapExpense[key] += amt;
-            if (getCategoryGroup(t.category) === 'fixed') mapFixed[key] += amt;
+            if (getCategoryGroup(t.category, t) === 'fixed') mapFixed[key] += amt;
             else mapVariable[key] += amt;
           } else if (t.type === 'income') {
             mapIncome[key] += amt;
@@ -8477,7 +8480,7 @@
               ? 'background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;'
               : 'background:#fff1f2;color:#be123c;border:1px solid #fecdd3;';
             const amtColor = isInc ? 'color:#047857;' : 'color:#be123c;';
-            const grpLabel = isInc ? '' : (getCategoryGroup(t.category) === 'fixed' ? ' [固定]' : ' [変動]');
+            const grpLabel = isInc ? '' : (getCategoryGroup(t.category, t) === 'fixed' ? ' [固定]' : ' [変動]');
             const memberLabel = isInc ? '—' : (t.member && membersList.includes(t.member) ? t.member : '家族全体');
             const memoPart = t.memo ? ` <span style="color:#64748b;font-size:9px;">(${escapeHtml(t.memo)})</span>` : '';
 
