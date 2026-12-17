@@ -198,7 +198,7 @@
         <div class="min-w-0">
           <div class="flex items-center space-x-1.5 whitespace-nowrap">
             <h1 class="text-sm font-extrabold tracking-tight text-slate-800 leading-none whitespace-nowrap">スマート家計簿</h1>
-            <span class="px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-700 font-extrabold text-[8.5px] border border-blue-200/80 shadow-2xs whitespace-nowrap">v2.13</span>
+            <span class="px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-700 font-extrabold text-[8.5px] border border-blue-200/80 shadow-2xs whitespace-nowrap">v2.14</span>
           </div>
           <span id="headerPeriodSub" class="text-[10px] font-bold text-blue-600 block mt-0.5 leading-none">当月</span>
         </div>
@@ -7857,6 +7857,20 @@
       if (syncText) syncText.textContent = '送信中...';
 
       try {
+        // 送信前に全明細の科目（および内訳抽出内の科目）を新科目名へ統一する
+        const normalizedTxToSend = (Array.isArray(txToSend) ? txToSend : []).map(t => {
+          if (!t) return t;
+          const nextCat = migrateCategoryName(t.category);
+          const nextSplits = Array.isArray(t.splits)
+            ? t.splits.map(sp => sp ? { ...sp, category: migrateCategoryName(sp.category) } : sp)
+            : t.splits;
+          return {
+            ...t,
+            category: nextCat,
+            splits: nextSplits
+          };
+        });
+
         const currentApiKey = geminiApiKey || localStorage.getItem('kakeibo_gemini_key') || '';
         const appSettingsPayload = {
           geminiApiKey: currentApiKey,
@@ -7873,7 +7887,7 @@
           action: "syncAll",
           syncMode: "diff",
           deletedTxIds: deletedTxIds,
-          transactions: txToSend,
+          transactions: normalizedTxToSend,
           recurringRules: recurringRules,
           geminiApiKey: currentApiKey,
           appSettings: appSettingsPayload
@@ -7887,7 +7901,7 @@
         if (res.status === 'success') {
           deletedTxIds = [];
           saveStoredData();
-          showToast(`スプシへ差分送信完了: 明細${txToSend.length}件・定期${recurringRules.length}件を反映`);
+          showToast(`スプシへ差分送信完了: 明細${normalizedTxToSend.length}件・定期${recurringRules.length}件を反映`);
         } else {
           throw new Error(res.message || '送信に失敗しました');
         }
@@ -7969,9 +7983,17 @@
       transactions.forEach(t => {
         if (t && t.id) mergedMap.set(String(t.id), t);
       });
-      // スプシから受け入れた明細をID基準で追加・更新
+      // スプシから受け入れた明細の科目名（および内訳抽出内の科目名）を新科目へ変換してID基準で追加・更新
       acceptedSheetTxs.forEach(sTx => {
-        if (sTx && sTx.id) mergedMap.set(String(sTx.id), sTx);
+        if (!sTx || !sTx.id) return;
+        const migratedTx = {
+          ...sTx,
+          category: migrateCategoryName(sTx.category),
+          splits: Array.isArray(sTx.splits)
+            ? sTx.splits.map(sp => sp ? { ...sp, category: migrateCategoryName(sp.category) } : sp)
+            : sTx.splits
+        };
+        mergedMap.set(String(migratedTx.id), migratedTx);
       });
       // 「重複を削除（登録しない）」が選ばれたIDは除外
       if (excludedIds && excludedIds.size > 0) {
@@ -7983,7 +8005,10 @@
       if (Array.isArray(res.recurringRules)) {
         const recMap = new Map();
         recurringRules.forEach(r => { if (r && r.id) recMap.set(String(r.id), r); });
-        res.recurringRules.forEach(r => { if (r && r.id) recMap.set(String(r.id), r); });
+        res.recurringRules.forEach(r => {
+          if (!r || !r.id) return;
+          recMap.set(String(r.id), { ...r, category: migrateCategoryName(r.category) });
+        });
         recurringRules = Array.from(recMap.values());
         cleanupDuplicateRecurringTransactions();
         syncAllRecurringRules();
