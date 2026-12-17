@@ -198,7 +198,7 @@
         <div class="min-w-0">
           <div class="flex items-center space-x-1.5 whitespace-nowrap">
             <h1 class="text-sm font-extrabold tracking-tight text-slate-800 leading-none whitespace-nowrap">スマート家計簿</h1>
-            <span class="px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-700 font-extrabold text-[8.5px] border border-blue-200/80 shadow-2xs whitespace-nowrap">v2.14</span>
+            <span class="px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-700 font-extrabold text-[8.5px] border border-blue-200/80 shadow-2xs whitespace-nowrap">v2.15</span>
           </div>
           <span id="headerPeriodSub" class="text-[10px] font-bold text-blue-600 block mt-0.5 leading-none">当月</span>
         </div>
@@ -7021,21 +7021,11 @@
         const ruleTitle = String(rule.title || '').trim();
         const ruleCategory = String(rule.category || '').trim();
 
-        // この定期ルールに関連するすべての明細を抽出（旧ランダムID・スプシ同期経由・メモ書換後も同月同内容なら名寄せ）
+        // この定期ルールに関連するすべての明細を抽出（確定性IDまたは同一ルールIDのみを対象にし、手動入力・既存固定費の誤削除を防止）
         const related = transactions.filter(t => {
-          if (!t.date) return false;
-          if (t.id && t.id.startsWith(expectedPrefix)) return true;
-          if (t.recurringId && t.recurringId === rule.id) return true;
-
-          const tType = t.type || 'expense';
-          const tAmount = Number(t.amount) || 0;
-          const tTitle = String(t.title || '').trim();
-          const tCategory = String(t.category || '').trim();
-
-          if (tType === ruleType && tAmount === ruleAmount) {
-            if (ruleTitle && tTitle === ruleTitle && tCategory === ruleCategory) return true;
-            if (t.memo && t.memo.includes('定期') && (tTitle === ruleTitle || tCategory === ruleCategory)) return true;
-          }
+          if (!t || !t.date) return false;
+          if (t.id && String(t.id).startsWith(expectedPrefix)) return true;
+          if (t.recurringId && String(t.recurringId) === String(rule.id)) return true;
           return false;
         });
 
@@ -7118,8 +7108,24 @@
           const ruleMember = ruleType === 'expense' ? (rule.member || '') : '';
           const rulePayment = rule.paymentMethod || (ruleType === 'income' ? '口座入金' : '口座引落');
 
-          const existingTx = transactions.find(t => t.id === deterministicId);
+          // 確定性IDの明細に加え、同月・同一ルールID/同一タイトルの既存明細も探す
+          let existingTx = transactions.find(t => t && t.id === deterministicId);
+          if (!existingTx) {
+            existingTx = transactions.find(t => {
+              if (!t || !t.date || !t.date.startsWith(ymStr + '-')) return false;
+              if (t.recurringId && String(t.recurringId) === String(rule.id)) return true;
+              const tTitle = String(t.title || '').trim();
+              const tCat = String(t.category || '').trim();
+              return (ruleTitle && tTitle === ruleTitle && tCat === ruleCategory);
+            });
+          }
+
           if (existingTx) {
+            if (existingTx.id !== deterministicId) {
+              // 確定性IDへ統合する際、元のIDを deletedTxIds に入れない（削除済み扱い・表示ズレ防止）
+              existingTx.id = deterministicId;
+              hasChanges = true;
+            }
             // すでに手動確定（isConfirmedByUser === true または isPending === false）されている月は
             // ルール本体の見込額変更による金額・メモの上書きから保護する
             const isAlreadyConfirmed = (existingTx.isConfirmedByUser === true) || (existingTx.isPending === false);
