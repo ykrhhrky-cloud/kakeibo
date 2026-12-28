@@ -198,7 +198,7 @@
         <div class="min-w-0">
           <div class="flex items-center space-x-1.5 whitespace-nowrap">
             <h1 class="text-sm font-extrabold tracking-tight text-slate-800 leading-none whitespace-nowrap">スマート家計簿</h1>
-            <span class="px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-700 font-extrabold text-[8.5px] border border-blue-200/80 shadow-2xs whitespace-nowrap">v2.17</span>
+            <span class="px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-700 font-extrabold text-[8.5px] border border-blue-200/80 shadow-2xs whitespace-nowrap">v2.18</span>
           </div>
           <span id="headerPeriodSub" class="text-[10px] font-bold text-blue-600 block mt-0.5 leading-none">当月</span>
         </div>
@@ -1719,25 +1719,29 @@
   <script>
     const defaultFixedExpenseCategories = [
       '住宅ローン', 'その他ローン', '水道光熱費', '通信費', 'サブスク', '保険・積立', '税金など',
-      '法人分立替払', 'お小遣い'
+      '法人分立替払(固定費)', '仕送り(固定費)', 'お小遣い'
     ];
     const defaultVariableExpenseCategories = [
       '食費', '日用品', '消耗品・備品', '家具・家電', '外食（昼食）', '外食（酒類なし）', '外食（酒類あり）',
-      '交通費', '医療費', '日用衣服', '美容・服飾雑貨', '贈答・交際費', '旅費・行楽費等',
-      '修繕・設備費', '学費関連', 'お小遣い(臨時)', '個人分支出立替払', '仕送り', 'その他支出（家計）', 'その他支出（個人）'
+      '交通費', '車両関係費', '医療費', '日用衣服', '美容・服飾雑貨', '贈答・交際費', 'レジャー・交際費(夫婦)',
+      '旅費・行楽費(家族)', '修繕・設備費', '学費関連', 'お小遣い(臨時)', '個人分支出立替払',
+      '法人分支出立替支払(変動費)', '仕送り(変動費)', 'その他支出（家計）', 'その他支出（個人）'
     ];
     const defaultIncomeCategories = ['給与', '法人立替入金', '個人立替返済', '臨時収入', '家賃収入', '保険金・給付金'];
 
     // 旧支出科目名から新支出科目名へのマイグレーションマップ
     const LEGACY_CATEGORY_MIGRATION_MAP = {
-      '旅行費': '旅費・行楽費等',
+      '旅行費': '旅費・行楽費(家族)',
+      '旅費・行楽費等': '旅費・行楽費(家族)',
       '個人立替貸付': '個人分支出立替払',
       '美容': '美容・服飾雑貨',
       'その他雑費': 'その他支出（家計）',
       'その他': 'その他支出（個人）',
       '住宅設備費': '修繕・設備費',
       '備品・消耗品': '消耗品・備品',
-      '法人立替払': '法人分立替払',
+      '法人立替払': '法人分立替払(固定費)',
+      '法人分立替払': '法人分立替払(固定費)',
+      '仕送り': '仕送り(固定費)',
       '衣服': '日用衣服',
       '税金': '税金など',
       '趣味・娯楽': 'その他支出（家計）',
@@ -1958,12 +1962,12 @@
 
     const categoryIcons = {
       '住宅ローン': '🏠', 'その他ローン': '💳', '水道光熱費': '💡', '通信費': '📞',
-      'サブスク': '🔄', '保険・積立': '🛡️', '仕送り': '✉️', '税金など': '🏛️',
-      '法人分立替払': '🏢', 'お小遣い': '👛', '法人立替入金': '🏦',
+      'サブスク': '🔄', '保険・積立': '🛡️', '仕送り(固定費)': '✉️', '仕送り(変動費)': '✉️', '税金など': '🏛️',
+      '法人分立替払(固定費)': '🏢', '法人分支出立替支払(変動費)': '🏢', 'お小遣い': '👛', '法人立替入金': '🏦',
       '食費': '🍙', '日用品': '🧴', '消耗品・備品': '📦', '家具・家電': '🛋️',
       '外食（昼食）': '🍽️', '外食（酒類なし）': '🍽️', '外食（酒類あり）': '🍻',
-      '交通費': '🚗', '医療費': '💊', '日用衣服': '👕', '美容・服飾雑貨': '👜',
-      '贈答・交際費': '🎁', '旅費・行楽費等': '✈️', '修繕・設備費': '🛠️',
+      '交通費': '🚗', '車両関係費': '🚙', '医療費': '💊', '日用衣服': '👕', '美容・服飾雑貨': '👜',
+      '贈答・交際費': '🎁', 'レジャー・交際費(夫婦)': '🥂', '旅費・行楽費(家族)': '✈️', '修繕・設備費': '🛠️',
       '学費関連': '🎓', 'お小遣い(臨時)': '🪙', '個人分支出立替払': '🤝',
       'その他支出（家計）': '🪙', 'その他支出（個人）': '🏷️',
       '給与': '¥', '個人立替返済': '🔄', '臨時収入': '🪙', '家賃収入': '🏢', '保険金・給付金': '📑'
@@ -1997,12 +2001,16 @@
           inner = '<path d="M12 5.5L17.5 8V12C17.5 15.5 12 18.5 12 18.5C12 18.5 6.5 15.5 6.5 12V8L12 5.5Z"/><polyline points="9.5 12 11 13.5 14.5 10"/>';
           break;
         case '仕送り':
+        case '仕送り(固定費)':
+        case '仕送り(変動費)':
           inner = '<rect x="4.5" y="10.5" width="10.5" height="7" rx="1.2"/><circle cx="9.75" cy="14" r="1.2"/><path d="M13 9.5L19.5 5M19.5 5H16M19.5 5V8.5"/>';
           break;
         case '税金など':
           inner = '<polygon points="6 8.5 12 5.5 18 8.5 6 8.5"/><line x1="8" y1="10" x2="8" y2="15.5"/><line x1="12" y1="10" x2="12" y2="15.5"/><line x1="16" y1="10" x2="16" y2="15.5"/><line x1="5.5" y1="15.5" x2="18.5" y2="15.5"/>';
           break;
         case '法人分立替払':
+        case '法人分立替払(固定費)':
+        case '法人分支出立替支払(変動費)':
           inner = '<rect x="5" y="5" width="14" height="14" rx="2"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="15" x2="12" y2="15"/><path d="M15 14.5L17.5 17"/>';
           break;
         case 'お小遣い':
@@ -2032,6 +2040,7 @@
           inner = '<path d="M7.5 9.5H14.5V17C14.5 17.6 14 18 13.5 18H8.5C8 18 7.5 17.6 7.5 17V9.5Z"/><path d="M14.5 11.5H16.5C17.1 11.5 17.5 12 17.5 12.5V15C17.5 15.6 17.1 16 16.5 16H14.5"/><path d="M7.5 9.5C7.5 8.2 9 7.8 10 8.2C11 7.2 12.5 7.2 13 8.2C14 7.8 14.5 8.5 14.5 9.5"/>';
           break;
         case '交通費':
+        case '車両関係費':
           inner = '<circle cx="8" cy="16" r="1.5"/><circle cx="16" cy="16" r="1.5"/><path d="M5 14.5L7 10H17L19 14.5H19.5C20.1 14.5 20.5 14.9 20.5 15.5V16.5H17.5M14.5 16.5H9.5M6.5 16.5H3.5C2.9 16.5 2.5 16.1 2.5 15.5V14.5H5Z"/><line x1="12" y1="10" x2="12" y2="13.5"/>';
           break;
         case '医療費':
@@ -2044,9 +2053,11 @@
           inner = '<path d="M7.5 10.5H16.5L17.5 18H6.5L7.5 10.5Z"/><path d="M9.5 10.5V8.5C9.5 7.1 10.6 6 12 6C13.4 6 14.5 7.1 14.5 8.5V10.5"/><circle cx="15.5" cy="14" r="1.2"/>';
           break;
         case '贈答・交際費':
+        case 'レジャー・交際費(夫婦)':
           inner = '<rect x="5.5" y="8.5" width="13" height="3" rx="0.8"/><rect x="6.5" y="11.5" width="11" height="6.5" rx="1"/><line x1="12" y1="8.5" x2="12" y2="18"/><path d="M10 6.5C9 5.5 8 6.5 9 7.5L12 8.5L15 7.5C16 6.5 15 5.5 14 6.5L12 8.5"/>';
           break;
         case '旅費・行楽費等':
+        case '旅費・行楽費(家族)':
           inner = '<path d="M12 5.5L13.5 10H18L19 11.5L14 13L13.5 16.5L15 17.5V18.5L12 17.8L9 18.5V17.5L10.5 16.5L10 13L5 11.5L6 10H10.5L12 5.5Z"/>';
           break;
         case '修繕・設備費':
@@ -4908,7 +4919,7 @@
 
     function chooseCategory(cat, shouldClose = true) {
       selectedManualCategory = cat;
-      if (currentManualType === 'expense' && cat === '仕送り') {
+      if (currentManualType === 'expense' && (cat === '仕送り(固定費)' || cat === '仕送り(変動費)' || cat === '仕送り')) {
         if (!selectedManualMember) {
           selectedManualMember = '初菜';
           updateManualMemberButtonsUI();
@@ -5465,7 +5476,16 @@
       if (allCats.includes(migratedDirect)) return migratedDirect;
 
       // 表記揺れ・エイリアスマッピング
-      if (cat.includes('法人') || cat.includes('法人立替')) return '法人分立替払';
+      if (cat.includes('法人') || cat.includes('法人立替')) {
+        if (cat.includes('変動')) return '法人分支出立替支払(変動費)';
+        return '法人分立替払(固定費)';
+      }
+      if (cat.includes('仕送り')) {
+        if (cat.includes('変動')) return '仕送り(変動費)';
+        return '仕送り(固定費)';
+      }
+      if (cat.includes('車両') || cat.includes('車検') || cat.includes('タイヤ')) return '車両関係費';
+      if (cat.includes('レジャー') || cat.includes('夫婦')) return 'レジャー・交際費(夫婦)';
       if (cat.includes('立替貸付') || cat.includes('個人立替貸付') || cat.includes('立替払い') || cat.includes('立替支出')) return '個人分支出立替払';
       if (cat.includes('立替返済') || cat.includes('個人立替返済') || cat.includes('立替戻り') || cat.includes('立替金戻')) return '個人立替返済';
       if (cat.includes('小遣い') || cat.includes('おこづかい')) {
@@ -5488,7 +5508,7 @@
       if (cat.includes('美容') || cat.includes('ヘア') || cat.includes('サロン') || cat.includes('コスメ') || cat.includes('化粧') || cat.includes('服飾') || cat.includes('バッグ')) return '美容・服飾雑貨';
       if (cat.includes('服') || cat.includes('衣類') || cat.includes('ファッション') || cat.includes('ユニクロ') || cat.includes('靴') || cat.includes('シューズ')) return '日用衣服';
       if (cat.includes('趣味') || cat.includes('ゲーム') || cat.includes('本') || cat.includes('漫画') || cat.includes('映画') || cat.includes('ホビー')) return 'その他支出（家計）';
-      if (cat.includes('旅行') || cat.includes('旅費') || cat.includes('行楽') || cat.includes('ホテル')) return '旅費・行楽費等';
+      if (cat.includes('旅行') || cat.includes('旅費') || cat.includes('行楽') || cat.includes('ホテル')) return '旅費・行楽費(家族)';
       if (cat.includes('修繕') || cat.includes('設備')) return '修繕・設備費';
       if (cat.includes('電気') || cat.includes('ガス') || cat.includes('水道') || cat.includes('光熱')) return '水道光熱費';
       if (cat.includes('通信') || cat.includes('スマホ') || cat.includes('携帯') || cat.includes('ネット') || cat.includes('Wi-Fi')) return '通信費';
@@ -5868,7 +5888,7 @@
       const promptText = `あなたは日本の家計簿レシート解析アシスタントです。画像から情報を抽出し、指定のJSON形式のみで返答してください。Markdownのバッククォートは含めないでください。
 
 科目ルール:
-- 食費/日用品/消耗品・備品/家具・家電/外食（昼食）/外食（酒類なし）/外食（酒類あり）/交通費/医療費/日用衣服/美容・服飾雑貨/贈答・交際費/旅費・行楽費等/修繕・設備費/学費関連/お小遣い(臨時)/個人分支出立替払/仕送り/その他支出（家計）/その他支出（個人）/水道光熱費/住宅ローン/その他ローン/通信費/サブスク/保険・積立/税金など/法人分立替払/お小遣い
+- 食費/日用品/消耗品・備品/家具・家電/外食（昼食）/外食（酒類なし）/外食（酒類あり）/交通費/車両関係費/医療費/日用衣服/美容・服飾雑貨/贈答・交際費/レジャー・交際費(夫婦)/旅費・行楽費(家族)/修繕・設備費/学費関連/お小遣い(臨時)/個人分支出立替払/法人分支出立替支払(変動費)/仕送り(変動費)/その他支出（家計）/その他支出（個人）/水道光熱費/住宅ローン/その他ローン/通信費/サブスク/保険・積立/税金など/法人分立替払(固定費)/仕送り(固定費)/お小遣い
 支払い方法候補: ${currentPayOptions || '現金/クレジットカード/楽天ペイ/PayPay'}/不明
 
 返却JSON構造:
@@ -6174,7 +6194,7 @@
         // 支払別は親明細の支払い方法・合計金額ベースでそのまま集計
         let payFiltered = filtered;
         if (excludeCorporate) {
-          payFiltered = payFiltered.filter(t => t.category !== '法人立替払' && t.member !== '法人');
+          payFiltered = payFiltered.filter(t => !['法人立替払', '法人分立替払', '法人分立替払(固定費)', '法人分支出立替支払(変動費)'].includes(t.category) && t.member !== '法人');
         }
         payFiltered.forEach(t => {
           const pMeta = getPaymentMethodMeta(t.paymentMethod);
@@ -6189,7 +6209,7 @@
         });
 
         if (excludeCorporate) {
-          expandedItems = expandedItems.filter(it => it.category !== '法人立替払' && it.member !== '法人');
+          expandedItems = expandedItems.filter(it => !['法人立替払', '法人分立替払', '法人分立替払(固定費)', '法人分支出立替支払(変動費)'].includes(it.category) && it.member !== '法人');
         }
 
         if (pieDimension === 'member' && excludeFamilyAll) {
@@ -6672,7 +6692,7 @@
       // 法人を除くトグルに連動した支出リスト抽出
       const validExpenses = transactions.filter(t => {
         if (t.type !== 'expense' || !t.date) return false;
-        if (excludeCorporate && (t.category === '法人立替払' || t.member === '法人')) return false;
+        if (excludeCorporate && (['法人立替払', '法人分立替払', '法人分立替払(固定費)', '法人分支出立替支払(変動費)'].includes(t.category) || t.member === '法人')) return false;
         return true;
       });
 
@@ -6822,7 +6842,7 @@
           if (totalMap[k] === undefined) return;
           const items = expandTransactionBreakdownItems(t);
           items.forEach(it => {
-            if (excludeCorporate && (it.category === '法人立替払' || it.member === '法人')) return;
+            if (excludeCorporate && (['法人立替払', '法人分立替払', '法人分立替払(固定費)', '法人分支出立替支払(変動費)'].includes(it.category) || it.member === '法人')) return;
             const amt = Number(it.amount) || 0;
             totalMap[k] += amt;
             if (catMaps[it.category]) {
@@ -6934,7 +6954,7 @@
 
       transactions.forEach(t => {
         if (!t.date) return;
-        if (excludeCorporate && (t.category === '法人立替払' || t.category === '法人立替入金' || t.member === '法人')) return;
+        if (excludeCorporate && (['法人立替払', '法人分立替払', '法人分立替払(固定費)', '法人分支出立替支払(変動費)', '法人立替入金'].includes(t.category) || t.member === '法人')) return;
         const key = isDaily ? t.date : t.date.slice(0, 7);
         if (mapExpense[key] !== undefined) {
           const amt = Number(t.amount) || 0;
