@@ -8155,7 +8155,32 @@
       if (excludedIds && excludedIds.size > 0) {
         excludedIds.forEach(id => mergedMap.delete(String(id)));
       }
-      transactions = Array.from(mergedMap.values());
+
+      // スプシ読込後に、同月・同科目・±5日以内の「確定明細(tx_...)」と「見込行(tx_rec_...)」が共存していれば見込行を自動統合
+      const mergedList = Array.from(mergedMap.values());
+      const confirmedNonRecList = mergedList.filter(t => t && t.id && !String(t.id).startsWith('tx_rec_') && t.date);
+      const idsToDrop = new Set();
+
+      mergedList.forEach(t => {
+        if (!t || !t.id || !String(t.id).startsWith('tx_rec_') || !t.date) return;
+        const recDateMs = new Date(String(t.date) + 'T00:00:00').getTime();
+        if (isNaN(recDateMs)) return;
+
+        const hasConfirmedMatch = confirmedNonRecList.some(c => {
+          if (c.type !== t.type) return false;
+          if (String(c.category || '').trim() !== String(t.category || '').trim()) return false;
+          const cDateMs = new Date(String(c.date) + 'T00:00:00').getTime();
+          if (isNaN(cDateMs)) return false;
+          const diffDays = Math.abs(Math.round((recDateMs - cDateMs) / (1000 * 60 * 60 * 24)));
+          return diffDays <= 5;
+        });
+
+        if (hasConfirmedMatch) {
+          idsToDrop.add(String(t.id));
+        }
+      });
+
+      transactions = mergedList.filter(t => !idsToDrop.has(String(t.id || '')));
 
       let recMsg = '';
       if (Array.isArray(res.recurringRules)) {
