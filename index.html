@@ -198,7 +198,7 @@
         <div class="min-w-0">
           <div class="flex items-center space-x-1.5 whitespace-nowrap">
             <h1 class="text-sm font-extrabold tracking-tight text-slate-800 leading-none whitespace-nowrap">スマート家計簿</h1>
-            <button type="button" onclick="forceReloadLatestApp()" class="px-1.5 py-0.2 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 font-extrabold text-[8.5px] border border-blue-200/80 shadow-2xs whitespace-nowrap active:scale-95 transition" title="タップして最新バージョンに更新">v2.20</button>
+            <button type="button" onclick="forceReloadLatestApp()" class="px-1.5 py-0.2 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 font-extrabold text-[8.5px] border border-blue-200/80 shadow-2xs whitespace-nowrap active:scale-95 transition" title="タップして最新バージョンに更新">v2.21</button>
           </div>
           <span id="headerPeriodSub" class="text-[10px] font-bold text-blue-600 block mt-0.5 leading-none">当月</span>
         </div>
@@ -7335,23 +7335,36 @@
               }
             }
           } else {
-            // 未生成の月を新規生成（変動ルールは初期状態で未確定 isPending: true）
-            transactions.unshift({
-              id: deterministicId,
-              recurringId: rule.id,
-              date: dateStr,
-              type: ruleType,
-              category: ruleCategory,
-              amount: ruleAmount,
-              title: ruleTitle,
-              memo: '毎月の定期収支 (自動登録)',
-              member: ruleMember,
-              paymentMethod: rulePayment,
-              isPending: isVariableRule,
-              isConfirmedByUser: false,
-              createdAt: new Date().toLocaleString('ja-JP')
+            // 同月・同科目・±5日以内にすでに確定明細（tx_rec_以外）が存在する場合は、見込行を再生成しない
+            const targetDateMs = new Date(String(dateStr) + 'T00:00:00').getTime();
+            const hasConfirmedMatch = !isNaN(targetDateMs) && transactions.some(t => {
+              if (!t || !t.id || String(t.id).startsWith('tx_rec_') || !t.date) return false;
+              if (t.type !== ruleType) return false;
+              if (String(t.category || '').trim() !== String(ruleCategory || '').trim()) return false;
+              const tDateMs = new Date(String(t.date) + 'T00:00:00').getTime();
+              if (isNaN(tDateMs)) return false;
+              return Math.abs(Math.round((targetDateMs - tDateMs) / (1000 * 60 * 60 * 24))) <= 5;
             });
-            hasChanges = true;
+
+            if (!hasConfirmedMatch) {
+              // 未生成の月を新規生成（変動ルールは初期状態で未確定 isPending: true）
+              transactions.unshift({
+                id: deterministicId,
+                recurringId: rule.id,
+                date: dateStr,
+                type: ruleType,
+                category: ruleCategory,
+                amount: ruleAmount,
+                title: ruleTitle,
+                memo: '毎月の定期収支 (自動登録)',
+                member: ruleMember,
+                paymentMethod: rulePayment,
+                isPending: isVariableRule,
+                isConfirmedByUser: false,
+                createdAt: new Date().toLocaleString('ja-JP')
+              });
+              hasChanges = true;
+            }
           }
 
           if (highlightCurrentMonth) {
